@@ -161,8 +161,14 @@
         s = s.replace(/,/g, '');
       }
     } else if (s.includes(',')) {
-      // Comma decimal: 149,90 or 9,9
-      s = s.replace(',', '.');
+      // A comma followed by groups of exactly three digits is a thousands
+      // separator (e.g. Gemini's English-formatted "20,299 TL"). Other
+      // comma forms are Turkish decimal values such as 149,90.
+      if (/^[0-9]{1,3}(?:,[0-9]{3})+$/.test(s)) {
+        s = s.replace(/,/g, '');
+      } else {
+        s = s.replace(',', '.');
+      }
     } else if (s.includes('.')) {
       const parts = s.split('.');
       if (parts.length > 2) {
