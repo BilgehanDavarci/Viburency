@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Viburency",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Convert Turkish Lira prices to US Dollars or Euros using live and historical exchange rates.",
   "icons": {
     "16": "icons/icon-16.png",

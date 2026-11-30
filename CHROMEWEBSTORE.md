@@ -4,7 +4,7 @@
 
 - **Name**: TRY Converter
 - **Short Name**: TRY Converter
-- **Version**: 1.0.0
+- **Version**: 1.0.1
 - **Summary**: Automatically converts Turkish Lira (TRY/₺) prices to USD or EUR across the web, including accurate historical rates for price charts.
 - **Category**: Shopping / Productivity
 - **Default Language**: English
@@ -50,5 +50,6 @@ Unlike basic currency converters that only apply today's exchange rate to everyt
 ## Version History
 - **v1.2.0** (2026-10-20): Added three-second hover pinning, draggable conversion windows, red close buttons, and protection against converting the extension's own tooltip text.
 - **v1.1.0** (2026-10-19): Renamed to TRY Converter; added USD/EUR selection, separate currency caches, and live/historical Euro conversion throughout the existing popup and page UI.
+- **v1.0.1** (2026-11-30): Fixed Gemini AI Overview parsing for comma-separated thousands while preserving Turkish decimal prices.
 - **v1.0.0** (2026-10-04): Initial release with live conversion, contextual historical date detection for charts/tables, customizable display modes, and offline caching.
 
