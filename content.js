@@ -157,7 +157,9 @@
       const res = await chrome.runtime?.sendMessage?.({ type: 'GET_CURRENCIES' });
       if (res?.success && res.data && typeof res.data === 'object') {
         const keys = Object.keys(res.data);
-        if (keys.length > 0) rebuildCurrencyRegexes([...SUPPORTED_CURRENCY_CODES, ...keys]);
+        // Crypto codes stay out of page price detection: tickers like TON or LINK occur in ordinary text
+        const fiatKeys = keys.filter(code => !isCryptoCurrency(code));
+        if (fiatKeys.length > 0) rebuildCurrencyRegexes([...SUPPORTED_CURRENCY_CODES, ...fiatKeys]);
       }
     } catch {
       // Fall back to built-in SUPPORTED_CURRENCY_CODES
@@ -298,11 +300,13 @@
   // Internal DOM hooks stay compatible with existing installations.
   function formatCurrency(amount, decimals = 2, currencyCode = settings.targetCurrency) {
     try {
+      // Coins often have tiny values per unit, so they keep up to 8 digits instead of the fiat setting
+      const digits = isCryptoCurrency(currencyCode) ? { min: 2, max: 8 } : { min: decimals, max: decimals };
       return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: currencyCode,
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
+        minimumFractionDigits: digits.min,
+        maximumFractionDigits: digits.max
       }).format(amount);
     } catch {
       return `${amount.toFixed(decimals)} ${currencyCode}`;
@@ -1620,7 +1624,11 @@
     tooltipEl.querySelector('.try2usd-tooltip-currency').textContent = `${settings.targetCurrency} Equivalent:`;
     tooltipEl.querySelector('.try2usd-tooltip-amount').textContent = formatCurrency(amount, settings.decimals);
     tooltipEl.querySelector('.tooltip-date').textContent = date === 'Live' ? '🟢 Today (Live Rate)' : '📅 ' + date;
-    tooltipEl.querySelector('.try2usd-tooltip-rate').textContent = `1 ${settings.targetCurrency} ≈ ${rate > 0 ? (1 / rate).toFixed(2) : '-'} ${fromCurrency}`;
+    const inverse = rate > 0 ? (1 / rate) : 0;
+    const inverseText = !(inverse > 0) ? '-' : isCryptoCurrency(settings.targetCurrency) || isCryptoCurrency(fromCurrency)
+      ? inverse.toLocaleString('en-US', { maximumSignificantDigits: 6 })
+      : inverse.toFixed(2);
+    tooltipEl.querySelector('.try2usd-tooltip-rate').textContent = `1 ${settings.targetCurrency} ≈ ${inverseText} ${fromCurrency}`;
     tooltipEl.classList.add('show');
     positionTooltip(event);
     hoverPinTimer = setTimeout(() => {

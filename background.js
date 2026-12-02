@@ -1,6 +1,8 @@
 // TRY Converter service worker. Existing USD storage keys remain compatible.
+importScripts('shared/crypto-currencies.js');
 const API_BASE = 'https://api.frankfurter.dev/v1';
 const API_FALLBACK = 'https://api.frankfurter.app';
+const COINGECKO_API = 'https://api.coingecko.com/api/v3';
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const FALLBACK_LATEST_RATE = 0.02035;
 const inFlightRates = new Map();
@@ -65,7 +67,7 @@ async function getCurrencies() {
   const cached = await chrome.storage.local.get(['supportedCurrencies', 'supportedCurrenciesTime']);
   if (cached.supportedCurrencies && cached.supportedCurrenciesTime &&
       Date.now() - cached.supportedCurrenciesTime < CURRENCIES_CACHE_TTL_MS) {
-    return cached.supportedCurrencies;
+    return { ...cached.supportedCurrencies, ...cryptoNameMap() };
   }
   for (const base of [API_BASE, API_FALLBACK]) {
     try {
@@ -74,18 +76,60 @@ async function getCurrencies() {
       const data = await response.json();
       if (data && typeof data === 'object' && Object.keys(data).length > 0) {
         await chrome.storage.local.set({ supportedCurrencies: data, supportedCurrenciesTime: Date.now() });
-        return data;
+        return { ...data, ...cryptoNameMap() };
       }
     } catch (error) {
       // Try next host or fall back to built-in list
     }
   }
-  return cached.supportedCurrencies || DEFAULT_CURRENCIES;
+  return { ...(cached.supportedCurrencies || DEFAULT_CURRENCIES), ...cryptoNameMap() };
+}
+
+// CoinGecko returns the price of one coin in a vs currency (fiat code or coin id, lowercase).
+// Latest uses /simple/price; a past date uses /coins/{id}/history, which needs dd-mm-yyyy.
+async function fetchCryptoPrice(code, vs, dateStr) {
+  const coin = CRYPTO_CURRENCIES[code];
+  const vsKey = vs.toLowerCase();
+  let url;
+  if (dateStr === 'latest') {
+    url = `${COINGECKO_API}/simple/price?ids=${coin.id}&vs_currencies=${vsKey}`;
+  } else {
+    const [y, m, d] = dateStr.split('-');
+    url = `${COINGECKO_API}/coins/${coin.id}/history?date=${d}-${m}-${y}&localization=false`;
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+  const data = await response.json();
+  const price = dateStr === 'latest'
+    ? data?.[coin.id]?.[vsKey]
+    : data?.market_data?.current_price?.[vsKey];
+  if (!Number.isFinite(price) || price <= 0) throw new Error(`Missing ${code} price in ${vs.toUpperCase()}`);
+  return price;
+}
+
+// Rate means units of `currency` per 1 `base`, the same convention as the fiat rates.
+async function fetchCryptoRate(date, currency, base) {
+  const day = date === 'latest' ? new Date().toISOString().split('T')[0] : date;
+  if (isCryptoCurrency(currency) && isCryptoCurrency(base)) {
+    const basePrice = await fetchCryptoPrice(base, 'usd', date);
+    const currencyPrice = await fetchCryptoPrice(currency, 'usd', date);
+    return { rate: basePrice / currencyPrice, date: day };
+  }
+  if (isCryptoCurrency(currency)) {
+    // Fiat base: price of one coin in fiat, inverted to fiat per coin
+    const price = await fetchCryptoPrice(currency, base, date);
+    return { rate: 1 / price, date: day };
+  }
+  const price = await fetchCryptoPrice(base, currency, date);
+  return { rate: price, date: day };
 }
 
 async function fetchRate(date, currency, base = 'TRY') {
   if (currency === base) {
     return { rate: 1, date: new Date().toISOString().split('T')[0] };
+  }
+  if (isCryptoCurrency(currency) || isCryptoCurrency(base)) {
+    return fetchCryptoRate(date, currency, base);
   }
   let lastError;
   for (const host of [API_BASE, API_FALLBACK]) {

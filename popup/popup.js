@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let shortcut = null;
   let sourceCurrency = 'TRY';
   let currency = 'USD';
-  let currenciesMap = { ...DEFAULT_CURRENCIES };
+  let currenciesMap = { ...DEFAULT_CURRENCIES, ...cryptoNameMap() };
   let testDirection = 'to_target'; // 'to_target' (sourceCurrency -> currency) or 'to_source' (currency -> sourceCurrency)
   let resultVersion = 0;
 
@@ -50,10 +50,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
   const symbol = (code = currency) => getCurrencySymbol(code);
+  const hasCrypto = () => isCryptoCurrency(sourceCurrency) || isCryptoCurrency(currency);
+  // Crypto rates are often tiny or huge, so they show significant digits instead of fixed decimals
+  const fmtRate = (value, fixedDigits) => hasCrypto()
+    ? value.toLocaleString('en-US', { maximumSignificantDigits: 6 })
+    : value.toFixed(fixedDigits);
+  // Fiat gets a symbol prefix (₺850), coins get a code suffix (850 BTC)
+  const withCode = (text, code) => isCryptoCurrency(code) ? `${text} ${code}` : `${symbol(code)}${text}`;
   const format = (amount, digits = 2, code = currency) => {
+    const crypto = isCryptoCurrency(code);
     try {
       return new Intl.NumberFormat('en-US', {
-        style: 'currency', currency: code, minimumFractionDigits: digits, maximumFractionDigits: digits
+        style: 'currency', currency: code,
+        minimumFractionDigits: crypto ? 2 : digits,
+        maximumFractionDigits: crypto ? 8 : digits
       }).format(amount);
     } catch {
       return `${amount.toFixed(digits)} ${code}`;
@@ -96,8 +106,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       liveRateDate.textContent = `Refresh to retry the ${sourceCurrency}/${currency} rate`;
       return;
     }
-    liveRateDisplay.textContent = `1 ${currency} = ${(1 / rate).toFixed(2)} ${sourceCurrency}`;
-    liveRateDate.textContent = `1 ${sourceCurrency} = ${symbol(currency)}${rate.toFixed(5)} • ${date || 'Cached fallback'}`;
+    liveRateDisplay.textContent = `1 ${currency} = ${fmtRate(1 / rate, 2)} ${sourceCurrency}`;
+    liveRateDate.textContent = `1 ${sourceCurrency} = ${withCode(fmtRate(rate, 5), currency)} • ${date || 'Cached fallback'}`;
   }
 
   async function loadLiveRate(force = false) {
@@ -371,7 +381,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? format(amount / rate, 2, sourceCurrency)
         : format(amount * rate, 2, currency);
       testResult.innerHTML = `<div style="font-size:14px;font-weight:700;color:#34d399;margin-bottom:4px;">${converted}</div>
-        <div style="font-size:11px;color:#94a3b8;">📅 Rate on <strong>${effectiveDate}</strong>: 1 ${sourceCurrency} = ${symbol(currency)}${rate.toFixed(5)} (1 ${currency} ≈ ${(1 / rate).toFixed(2)} ${sourceCurrency})</div>`;
+        <div style="font-size:11px;color:#94a3b8;">📅 Rate on <strong>${effectiveDate}</strong>: 1 ${sourceCurrency} = ${withCode(fmtRate(rate, 5), currency)} (1 ${currency} ≈ ${fmtRate(1 / rate, 2)} ${sourceCurrency})</div>`;
       await loadCacheStats();
     } catch (error) {
       if (version === resultVersion) testResult.textContent = error.message;

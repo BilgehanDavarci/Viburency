@@ -28,6 +28,10 @@ function worker(initial = {}, fetchImpl) {
     const date = parsed.pathname.split('/').pop();
     return { ok: true, json: async () => ({ date: date === 'latest' ? '2026-10-19' : date, rates: { [currency]: currency === 'EUR' ? 0.015 : 0.02 } }) };
   } });
+  // Mirror the service worker's importScripts() by evaluating the shared files in the same context.
+  context.importScripts = (...files) => {
+    for (const file of files) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
+  };
   vm.runInContext(source, context);
   return { data, requests, install: () => installed(), alarm: () => alarm({ name: 'refresh_latest_rate' }),
     send: message => new Promise(resolve => { assert.equal(listener(message, {}, resolve), true); }) };
