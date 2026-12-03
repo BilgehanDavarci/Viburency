@@ -4,7 +4,7 @@
 
 - **Name**: TRY Converter
 - **Short Name**: TRY Converter
-- **Version**: 1.0.1
+- **Version**: 1.1.1
 - **Summary**: Automatically converts Turkish Lira (TRY/₺) prices to USD or EUR across the web, including accurate historical rates for price charts.
 - **Category**: Shopping / Productivity
 - **Default Language**: English
@@ -37,19 +37,21 @@ Unlike basic currency converters that only apply today's exchange rate to everyt
 | `storage` | Required to save user preferences (display format, decimal precision, enabled/disabled state) and locally cache exchange rates to minimize network requests. |
 | `alarms` | Required to periodically refresh the live exchange rate in the background once every hour without keeping the browser awake. |
 | `host_permissions: https://api.frankfurter.app/*` | Required to fetch daily and historical TRY-to-USD and TRY-to-EUR exchange rates directly from the open European Central Bank data API. |
+| `host_permissions: https://api.frankfurter.dev/*` | Primary endpoint for the same ECB exchange rate data, with `api.frankfurter.app` used as a fallback. |
+| `host_permissions: https://api.coingecko.com/*` | Required to fetch latest and historical prices for supported cryptocurrencies (such as BTC, ETH, and USDT) from CoinGecko's public API. |
 
 ---
 
 ## Privacy & Data Use Disclosures
 - **Single Purpose**: Automatically convert Turkish Lira currency amounts to US Dollars on web pages.
 - **User Data Collection**: None. The extension does not collect, transmit, or store any personal data, browsing history, or user identity. All preferences and exchange rate caches remain local on the user's device.
-- **Network Requests**: Only outbound requests to `https://api.frankfurter.app` to retrieve currency exchange rates.
+- **Network Requests**: Outbound requests only to `https://api.frankfurter.dev` (with `https://api.frankfurter.app` as fallback) to retrieve fiat exchange rates, and to `https://api.coingecko.com` to retrieve cryptocurrency prices.
 
 ---
 
 ## Version History
-- **v1.2.0** (2026-10-20): Added three-second hover pinning, draggable conversion windows, red close buttons, and protection against converting the extension's own tooltip text.
-- **v1.1.0** (2026-10-19): Renamed to TRY Converter; added USD/EUR selection, separate currency caches, and live/historical Euro conversion throughout the existing popup and page UI.
+- **v1.1.1** (2026-12-02): Added cryptocurrency conversion support with CoinGecko latest and historical prices (BTC, ETH, USDT, USDC, BNB, XRP, SOL, ADA, DOGE, and more) in the popup and page UI; fixed background rate tests.
+- **v1.1.0** (2026-10-19): Renamed to Viburency; added USD/EUR selection, separate currency caches, and live/historical Euro conversion throughout the existing popup and page UI.
 - **v1.0.1** (2026-11-30): Fixed Gemini AI Overview parsing for comma-separated thousands while preserving Turkish decimal prices.
 - **v1.0.0** (2026-10-04): Initial release with live conversion, contextual historical date detection for charts/tables, customizable display modes, and offline caching.
 
