@@ -16,7 +16,9 @@
     sourceCurrency: 'TRY',
     targetCurrency: 'USD',
     pinDelaySeconds: 3,
-    pinShortcut: DEFAULT_PIN_SHORTCUT
+    pinShortcut: DEFAULT_PIN_SHORTCUT,
+    autoDetect: true,
+    hoverTooltip: true
   };
 
   let latestRateInfo = { rate: 0.02035, date: null };
@@ -141,8 +143,10 @@
   async function init() {
     createFloatingTooltip();
 
-    const stored = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'customRate', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut']);
+    const stored = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'customRate', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut', 'autoDetect', 'hoverTooltip']);
     if (typeof stored.enabled !== 'undefined') settings.enabled = stored.enabled;
+    settings.autoDetect = stored.autoDetect !== false;
+    settings.hoverTooltip = stored.hoverTooltip !== false;
     if (stored.displayMode) settings.displayMode = stored.displayMode;
     if (typeof stored.decimals !== 'undefined') settings.decimals = stored.decimals;
     if (stored.customRate) settings.customRate = stored.customRate;
@@ -1424,6 +1428,11 @@
   async function reconcileDetectedCurrencies(scanVersion) {
     const found = detectPageCurrencies();
     detectedCurrencies = found;
+    // Auto-detect off: keep the user's chosen source currency and never switch or prompt automatically
+    if (!settings.autoDetect) {
+      hideMultiCurrencyPrompt();
+      return true;
+    }
     if (found.length === 1) {
       hideMultiCurrencyPrompt();
       const onlyCurrency = found[0];
@@ -1780,10 +1789,12 @@
       pinTooltip();
     }, true);
     document.addEventListener('mouseover', event => {
+      if (!settings.hoverTooltip) return;
       const converted = convertedPriceAt(event.target);
       if (converted) showTooltip(converted, event);
     }, { passive: true });
     document.addEventListener('mousemove', event => {
+      if (!settings.hoverTooltip) return;
       // Charts can replace their children without a new mouseover on the root.
       const converted = convertedPriceAt(event.target);
       if (converted) showTooltip(converted, event);
@@ -1892,6 +1903,17 @@
             hideTooltip();
             showTooltip(target, hoverPosition);
           }
+        }
+
+        if (changes.autoDetect) {
+          settings.autoDetect = changes.autoDetect.newValue !== false;
+          if (!settings.autoDetect) hideMultiCurrencyPrompt();
+          else needsRescan = true;
+        }
+
+        if (changes.hoverTooltip) {
+          settings.hoverTooltip = changes.hoverTooltip.newValue !== false;
+          if (!settings.hoverTooltip) hideTooltip();
         }
 
         if (changes.enabled) {

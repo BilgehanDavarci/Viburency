@@ -135,10 +135,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   testDateInput.max = new Date().toISOString().split('T')[0];
-  const settings = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut']);
+  const settings = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut', 'autoDetect', 'hoverTooltip']);
   sourceCurrency = /^[A-Z]{3}$/.test(settings.sourceCurrency || '') ? settings.sourceCurrency : 'TRY';
   currency = /^[A-Z]{3}$/.test(settings.targetCurrency || '') ? settings.targetCurrency : 'USD';
   toggleEnabled.checked = settings.enabled !== false;
+  const featureAutoDetect = byId('feature-auto-detect');
+  const featureHoverTooltip = byId('feature-hover-tooltip');
+  featureAutoDetect.checked = settings.autoDetect !== false;
+  featureHoverTooltip.checked = settings.hoverTooltip !== false;
   if (settings.displayMode) selectDisplayMode.value = settings.displayMode;
   if (typeof settings.decimals !== 'undefined') selectDecimals.value = String(settings.decimals);
   updateCurrencyLabels();
@@ -342,6 +346,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   toggleEnabled.addEventListener('change', () => chrome.storage.local.set({ enabled: toggleEnabled.checked }));
+  featureAutoDetect.addEventListener('change', () => chrome.storage.local.set({ autoDetect: featureAutoDetect.checked }));
+  featureHoverTooltip.addEventListener('change', () => chrome.storage.local.set({ hoverTooltip: featureHoverTooltip.checked }));
   selectDisplayMode.addEventListener('change', () => chrome.storage.local.set({ displayMode: selectDisplayMode.value }));
   selectDecimals.addEventListener('change', () => chrome.storage.local.set({ decimals: Number(selectDecimals.value) }));
   btnSwapDirection.addEventListener('click', () => {
