@@ -1,16 +1,19 @@
 # Viburency Progress
 
 ## Current progress
-- Version bumped to 1.1.1 in `manifest.json`.
-- Crypto conversion support (CoinGecko latest and historical prices) committed and pushed to `main` as `4289f65`.
+- Version is 1.1.2 in `manifest.json`.
+- Features menu with tickable options (auto-detect page currency, hover conversion tooltip) committed as `cf1b5d3` and pushed to `main`.
+- Local tag `v1.1.2` exists on the release commit.
+- Crypto conversion support (CoinGecko latest and historical prices) was added in `4289f65` for 1.1.1.
 - Background rate tests fixed (`importScripts` stub); 15/15 passing.
-- Tag `v1.1.1` pushed and GitHub release created with `Viburency-1.1.1-extension.zip` and `Viburency-1.1.1-source.zip`.
-- `CHROMEWEBSTORE.md` updated for 1.1.1 (version, permissions, network disclosure, version history). The v1.2.0 history entry was removed; the v1.1.0 entry now says "Renamed to Viburency". Pinned-window features in the store description were kept.
+- `CHROMEWEBSTORE.md` is committed and includes the version history.
+
+## Unpushed commits
+- `1cd5442` Add project git workflow notes and progress log (adds `CLAUDE.md` and this file).
 
 ## Modified files (uncommitted)
-- `CHROMEWEBSTORE.md`
-- `PROGRESS.md` (new)
+- None.
 
 ## Next step
-- Review and commit/push `CHROMEWEBSTORE.md` (and `PROGRESS.md` if it should be tracked) to `main`.
-- Optionally load the 1.1.1 extension in a browser and verify the crypto conversions manually.
+- Decide whether to push `1cd5442` to `main`, which happens only when you ask.
+- Optionally load the 1.1.2 extension in a browser and verify the features and crypto conversions manually.
