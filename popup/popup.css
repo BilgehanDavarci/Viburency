@@ -433,6 +433,35 @@ body { max-height: 600px; overflow-y: auto; }
   background-color: #1e293b;
 }
 
+/* Swap button between the two currency dropdowns */
+.swap-row {
+  display: flex;
+  justify-content: center;
+  margin: -6px 0;
+}
+
+.currency-swap-btn {
+  background: #0f172a;
+  color: #34d399;
+  border: 1px solid #334155;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, transform 0.3s;
+}
+
+.currency-swap-btn:hover {
+  border-color: #10b981;
+  background-color: #1e293b;
+  transform: rotate(180deg);
+}
+
 /* Detected Currencies Banner */
 .detected-banner {
   background: rgba(16, 185, 129, 0.1);

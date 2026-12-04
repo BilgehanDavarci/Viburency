@@ -28,6 +28,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const testTryInput = byId('test-try-input');
   const testDateInput = byId('test-date-input');
   const btnSwapDirection = byId('btn-swap-direction');
+  const btnSwapCurrencies = byId('btn-swap-currencies');
+  let refreshDetectedButtons = null; // set once the detected-currency banner is built
   const btnTestConvert = byId('btn-test-convert');
   const testResult = byId('test-result');
   const pinDelay = byId('pin-delay');
@@ -298,6 +300,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       };
 
+      refreshDetectedButtons = renderButtons;
       renderButtons();
       banner.classList.remove('hidden');
     } catch {
@@ -355,6 +358,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     resultVersion++;
     testResult.classList.add('hidden');
     updateTestDirectionUI();
+  });
+  btnSwapCurrencies.addEventListener('click', async () => {
+    [sourceCurrency, currency] = [currency, sourceCurrency];
+    resultVersion++;
+    testResult.classList.add('hidden');
+    updateCurrencyLabels();
+    refreshDetectedButtons?.();
+    await chrome.storage.local.set({ sourceCurrency, targetCurrency: currency });
+    await Promise.all([loadLiveRate(), loadCacheStats()]);
   });
   btnRefreshRate.addEventListener('click', async () => {
     btnRefreshRate.style.transform = 'rotate(360deg)';
