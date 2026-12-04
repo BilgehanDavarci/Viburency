@@ -437,11 +437,11 @@ body { max-height: 600px; overflow-y: auto; }
 .swap-row {
   display: flex;
   justify-content: center;
-  margin: 1px 0;
+  margin: -1px 0;
 }
 
 .swap-row + .setting-item {
-  margin-top: -8px;   /* negative moves "Convert to" up; try -4px to -12px */
+  margin-top: -25px;   /* negative moves "Convert to" up; try -4px to -12px */
 }
 
 .currency-swap-btn {
