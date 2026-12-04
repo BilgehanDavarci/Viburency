@@ -4,7 +4,7 @@
 
 - **Name**: TRY Converter
 - **Short Name**: TRY Converter
-- **Version**: 1.1.2
+- **Version**: 1.1.3
 - **Summary**: Automatically converts Turkish Lira (TRY/₺) prices to USD or EUR across the web, including accurate historical rates for price charts.
 - **Category**: Shopping / Productivity
 - **Default Language**: English
@@ -50,6 +50,7 @@ Unlike basic currency converters that only apply today's exchange rate to everyt
 ---
 
 ## Version History
+- **v1.1.3** (2026-12-04): Added a swap button between the "Convert from" and "Convert to" dropdowns in the popup to reverse the conversion direction in one click, and adjusted the popup spacing.
 - **v1.1.2** (2026-12-03): Added a collapsible Features menu in the popup with tickable options: "Auto-detect page currency" (turn off to stop automatic source currency switching and the multi-currency prompt) and "Show conversion tooltip on hover". Both apply immediately.
 - **v1.1.1** (2026-12-02): Added cryptocurrency conversion support with CoinGecko latest and historical prices (BTC, ETH, USDT, USDC, BNB, XRP, SOL, ADA, DOGE, and more) in the popup and page UI; fixed background rate tests.
 - **v1.1.0** (2026-10-19): Renamed to Viburency; added USD/EUR selection, separate currency caches, and live/historical Euro conversion throughout the existing popup and page UI.
