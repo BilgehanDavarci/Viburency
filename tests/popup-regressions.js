@@ -25,7 +25,7 @@
     let cleared = false;
     win.chrome = {
       storage: { local: { get: async () => ({ ...state }), set: async value => Object.assign(state, value) } },
-      runtime: { sendMessage: async message => {
+      runtime: { getManifest: () => ({ version: '1.1.3' }), sendMessage: async message => {
         requests.push(message);
         const currency = message.currency || 'USD';
         const rate = currency === 'EUR' ? (options.euroRate === null ? null : 0.015) : 0.02;
