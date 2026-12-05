@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const liveRateDate = byId('live-rate-date');
   const btnRefreshRate = byId('btn-refresh-rate');
   const cacheStatsText = byId('cache-stats-text');
+  byId('extension-version').textContent = `v${chrome.runtime.getManifest().version}`;
   const testTryInput = byId('test-try-input');
   const testDateInput = byId('test-date-input');
   const btnSwapDirection = byId('btn-swap-direction');
@@ -137,10 +138,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   testDateInput.max = new Date().toISOString().split('T')[0];
-  const settings = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut', 'autoDetect', 'hoverTooltip']);
+  const settings = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut', 'autoDetect', 'hoverTooltip', 'theme']);
   sourceCurrency = /^[A-Z]{3}$/.test(settings.sourceCurrency || '') ? settings.sourceCurrency : 'TRY';
   currency = /^[A-Z]{3}$/.test(settings.targetCurrency || '') ? settings.targetCurrency : 'USD';
   toggleEnabled.checked = settings.enabled !== false;
+  const toggleTheme = byId('toggle-theme');
+  const applyTheme = light => document.body.classList.toggle('light-theme', light);
+  toggleTheme.checked = settings.theme === 'light';
+  applyTheme(toggleTheme.checked);
+  toggleTheme.addEventListener('change', () => {
+    applyTheme(toggleTheme.checked);
+    chrome.storage.local.set({ theme: toggleTheme.checked ? 'light' : 'dark' });
+  });
   const featureAutoDetect = byId('feature-auto-detect');
   const featureHoverTooltip = byId('feature-hover-tooltip');
   featureAutoDetect.checked = settings.autoDetect !== false;
