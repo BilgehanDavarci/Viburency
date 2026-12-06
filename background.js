@@ -1,8 +1,9 @@
 // TRY Converter service worker. Existing USD storage keys remain compatible.
-importScripts('shared/crypto-currencies.js');
+importScripts('shared/crypto-currencies.js', 'shared/commodity-currencies.js');
 const API_BASE = 'https://api.frankfurter.dev/v1';
 const API_FALLBACK = 'https://api.frankfurter.app';
 const COINGECKO_API = 'https://api.coingecko.com/api/v3';
+const XAUS_SPOT_API = 'https://xaus.com/api/v1/spot';
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const FALLBACK_LATEST_RATE = 0.02035;
 const inFlightRates = new Map();
@@ -67,7 +68,7 @@ async function getCurrencies() {
   const cached = await chrome.storage.local.get(['supportedCurrencies', 'supportedCurrenciesTime']);
   if (cached.supportedCurrencies && cached.supportedCurrenciesTime &&
       Date.now() - cached.supportedCurrenciesTime < CURRENCIES_CACHE_TTL_MS) {
-    return { ...cached.supportedCurrencies, ...cryptoNameMap() };
+    return { ...cached.supportedCurrencies, ...cryptoNameMap(), ...commodityNameMap() };
   }
   for (const base of [API_BASE, API_FALLBACK]) {
     try {
@@ -76,13 +77,13 @@ async function getCurrencies() {
       const data = await response.json();
       if (data && typeof data === 'object' && Object.keys(data).length > 0) {
         await chrome.storage.local.set({ supportedCurrencies: data, supportedCurrenciesTime: Date.now() });
-        return { ...data, ...cryptoNameMap() };
+        return { ...data, ...cryptoNameMap(), ...commodityNameMap() };
       }
     } catch (error) {
       // Try next host or fall back to built-in list
     }
   }
-  return { ...(cached.supportedCurrencies || DEFAULT_CURRENCIES), ...cryptoNameMap() };
+  return { ...(cached.supportedCurrencies || DEFAULT_CURRENCIES), ...cryptoNameMap(), ...commodityNameMap() };
 }
 
 // CoinGecko returns the price of one coin in a vs currency (fiat code or coin id, lowercase).
@@ -124,9 +125,47 @@ async function fetchCryptoRate(date, currency, base) {
   return { rate: price, date: day };
 }
 
+// XAUS quotes gold and silver per troy ounce in any supported currency. Silver is returned in USD,
+// so it is converted with the fx_rate that the same response gives for the requested currency.
+// Gram codes divide the ounce price by the grams in a troy ounce.
+async function fetchCommodityPrice(code, vs) {
+  const info = COMMODITY_CURRENCIES[code];
+  const response = await fetch(`${XAUS_SPOT_API}?currency=${vs}&compact=1`);
+  if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+  const data = await response.json();
+  const perOunce = info.metal === 'XAU'
+    ? data?.xau?.price
+    : data?.silver_usd_oz * data?.fx_rate;
+  const price = info.perGram ? perOunce / TROY_OUNCE_GRAMS : perOunce;
+  if (!Number.isFinite(price) || price <= 0) throw new Error(`Missing ${code} price in ${vs}`);
+  const date = (data.price_as_of || data.updated_at || '').slice(0, 10) || new Date().toISOString().split('T')[0];
+  return { price, date };
+}
+
+// Rate means units of `currency` per 1 `base`, the same convention as the other rates.
+// Only live prices are available, so historical dates throw and the caller falls back to the latest rate.
+async function fetchCommodityRate(date, currency, base) {
+  if (date !== 'latest') throw new Error('Historical commodity rates are not available');
+  if (isCommodityCurrency(currency) && isCommodityCurrency(base)) {
+    const basePrice = await fetchCommodityPrice(base, 'USD');
+    const currencyPrice = await fetchCommodityPrice(currency, 'USD');
+    return { rate: basePrice.price / currencyPrice.price, date: basePrice.date };
+  }
+  if (isCommodityCurrency(currency)) {
+    // Fiat base: price of one ounce in fiat, inverted to ounces per unit of fiat
+    const { price, date: priceDate } = await fetchCommodityPrice(currency, base);
+    return { rate: 1 / price, date: priceDate };
+  }
+  const { price, date: priceDate } = await fetchCommodityPrice(base, currency);
+  return { rate: price, date: priceDate };
+}
+
 async function fetchRate(date, currency, base = 'TRY') {
   if (currency === base) {
     return { rate: 1, date: new Date().toISOString().split('T')[0] };
+  }
+  if (isCommodityCurrency(currency) || isCommodityCurrency(base)) {
+    return fetchCommodityRate(date, currency, base);
   }
   if (isCryptoCurrency(currency) || isCryptoCurrency(base)) {
     return fetchCryptoRate(date, currency, base);

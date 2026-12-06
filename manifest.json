@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Viburency",
-  "version": "1.1.4",
-  "description": "Convert Turkish Lira prices to US Dollars or Euros using live and historical exchange rates.",
+  "version": "1.1.5",
+  "description": "Viburency automatically detects currencies on web pages and converts prices using live and historical exchange rates.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
@@ -27,12 +27,13 @@
   "host_permissions": [
     "https://api.frankfurter.app/*",
     "https://api.frankfurter.dev/*",
-    "https://api.coingecko.com/*"
+    "https://api.coingecko.com/*",
+    "https://xaus.com/*"
   ],
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["shared/crypto-currencies.js", "content.js"],
+      "js": ["shared/crypto-currencies.js", "shared/commodity-currencies.js", "content.js"],
       "css": ["content.css"],
       "run_at": "document_idle"
     }

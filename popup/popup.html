@@ -41,112 +41,126 @@
       <div class="rate-subtext" id="live-rate-date">Fetching latest ECB rates...</div>
     </div>
 
-    <!-- Settings Group -->
-    <div class="settings-group">
-      <div id="detected-currencies-banner" class="detected-banner hidden" role="region" aria-label="Detected website currencies">
-        <div id="detected-currencies-text" class="detected-banner-text">Multiple currencies detected on this page. Which one should be used?</div>
-        <div id="detected-currencies-buttons" class="detected-buttons"></div>
-      </div>
-      <div class="setting-item">
-        <label for="source-currency-dropdown-btn" class="setting-label">Convert from</label>
-        <div class="currency-dropdown" id="source-currency-dropdown">
-          <button type="button" id="source-currency-dropdown-btn" class="currency-dropdown-btn" aria-haspopup="listbox" aria-expanded="false">
-            <span id="source-currency-dropdown-label">TRY — Turkish Lira (₺)</span>
-            <span class="dropdown-arrow">▾</span>
-          </button>
-          <div id="source-currency-dropdown-panel" class="currency-dropdown-panel hidden" role="listbox">
-            <input type="text" id="source-currency-search-input" class="currency-search-input" placeholder="Search currency (e.g. TRY, USD, €)..." autocomplete="off">
-            <div id="source-currency-options-list" class="currency-options-list"></div>
-          </div>
-        </div>
-      </div>
-      <div class="swap-row">
-        <button type="button" id="btn-swap-currencies" class="currency-swap-btn" title="Swap from and to currencies" aria-label="Swap from and to currencies">⇅</button>
-      </div>
-      <div class="setting-item">
-        <label for="currency-dropdown-btn" class="setting-label">Convert to</label>
-        <div class="currency-dropdown" id="currency-dropdown">
-          <button type="button" id="currency-dropdown-btn" class="currency-dropdown-btn" aria-haspopup="listbox" aria-expanded="false">
-            <span id="currency-dropdown-label">USD — United States Dollar ($)</span>
-            <span class="dropdown-arrow">▾</span>
-          </button>
-          <div id="currency-dropdown-panel" class="currency-dropdown-panel hidden" role="listbox">
-            <input type="text" id="currency-search-input" class="currency-search-input" placeholder="Search currency (e.g. EUR, Yen, £)..." autocomplete="off">
-            <div id="currency-options-list" class="currency-options-list"></div>
-          </div>
-        </div>
-      </div>
-      <div class="setting-item">
-        <label for="select-display-mode" class="setting-label">Display Format</label>
-        <select id="select-display-mode" class="custom-select">
-          <option value="replace">Replace with USD ($850)</option>
-          <option value="both_try_first">TRY first: 29.399 TL ($850)</option>
-          <option value="both_usd_first">USD first: $850 (29.399 TL)</option>
-        </select>
-      </div>
+    <!-- Settings arrow: opens and closes the settings dropdown below -->
+    <div class="settings-toggle-row">
+      <button type="button" id="btn-toggle-settings" class="settings-toggle-btn" aria-expanded="false" aria-controls="settings-panel" title="Show settings" aria-label="Show settings">
+        <span class="settings-toggle-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+    </div>
 
-      <div class="setting-item">
-        <label for="select-decimals" class="setting-label">Decimal Precision</label>
-        <select id="select-decimals" class="custom-select">
-          <option value="2">2 Decimals ($850.50)</option>
-          <option value="0">Rounded ($851)</option>
-        </select>
-      </div>
-      <details class="pin-settings">
-        <summary class="setting-label">Tooltip pinning</summary>
-        <div class="setting-item">
-          <label for="pin-delay" class="setting-label">Hover delay (seconds)</label>
-          <input id="pin-delay" type="number" min="0.5" max="60" step="any" class="custom-input" value="3">
+    <!-- Settings dropdown (collapsed when the popup opens) -->
+    <div id="settings-panel" class="settings-panel hidden">
+      <div class="settings-group">
+        <div id="detected-currencies-banner" class="detected-banner hidden" role="region" aria-label="Detected website currencies">
+          <div id="detected-currencies-text" class="detected-banner-text">Multiple currencies detected on this page. Which one should be used?</div>
+          <div id="detected-currencies-buttons" class="detected-buttons"></div>
         </div>
         <div class="setting-item">
-          <label for="pin-trigger" class="setting-label">Pin immediately with</label>
-          <select id="pin-trigger" class="custom-select">
-            <option value="default">Ctrl + Q (default)</option>
-            <option value="keyboard">Custom keyboard shortcut</option>
+          <label for="source-currency-dropdown-btn" class="setting-label">Convert from</label>
+          <div class="currency-dropdown" id="source-currency-dropdown">
+            <button type="button" id="source-currency-dropdown-btn" class="currency-dropdown-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span id="source-currency-dropdown-label">TRY — Turkish Lira (₺)</span>
+              <span class="dropdown-arrow">▾</span>
+            </button>
+            <div id="source-currency-dropdown-panel" class="currency-dropdown-panel hidden" role="listbox">
+              <input type="text" id="source-currency-search-input" class="currency-search-input" placeholder="Search currency (e.g. TRY, USD, €)..." autocomplete="off">
+              <div id="source-currency-options-list" class="currency-options-list"></div>
+            </div>
+          </div>
+        </div>
+        <div class="swap-row">
+          <button type="button" id="btn-swap-currencies" class="currency-swap-btn" title="Swap from and to currencies" aria-label="Swap from and to currencies">⇅</button>
+        </div>
+        <div class="setting-item">
+          <label for="currency-dropdown-btn" class="setting-label">Convert to</label>
+          <div class="currency-dropdown" id="currency-dropdown">
+            <button type="button" id="currency-dropdown-btn" class="currency-dropdown-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span id="currency-dropdown-label">USD — United States Dollar ($)</span>
+              <span class="dropdown-arrow">▾</span>
+            </button>
+            <div id="currency-dropdown-panel" class="currency-dropdown-panel hidden" role="listbox">
+              <input type="text" id="currency-search-input" class="currency-search-input" placeholder="Search currency (e.g. EUR, Yen, £)..." autocomplete="off">
+              <div id="currency-options-list" class="currency-options-list"></div>
+            </div>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label for="select-display-mode" class="setting-label">Display Format</label>
+          <select id="select-display-mode" class="custom-select">
+            <option value="replace">Replace with USD ($850)</option>
+            <option value="both_try_first">TRY first: 29.399 TL ($850)</option>
+            <option value="both_usd_first">USD first: $850 (29.399 TL)</option>
           </select>
         </div>
-        <div id="pin-shortcut-row" class="setting-item" hidden>
-          <label for="pin-shortcut" class="setting-label">Shortcut</label>
-          <input id="pin-shortcut" class="custom-input" readonly placeholder="Click here, then press your shortcut">
-          <p id="pin-shortcut-help" class="setting-help" aria-live="polite">Use Ctrl, Alt or Shift with a key. Hover a price to use it.</p>
+
+        <div class="setting-item">
+          <label for="select-decimals" class="setting-label">Decimal Precision</label>
+          <select id="select-decimals" class="custom-select">
+            <option value="2">2 Decimals ($850.50)</option>
+            <option value="0">Rounded ($851)</option>
+          </select>
         </div>
-      </details>
-      <details class="features-settings">
-        <summary class="setting-label">Features</summary>
-        <label class="check-item" for="feature-auto-detect">
-          <input type="checkbox" id="feature-auto-detect" checked>
-          <span>Auto-detect page currency</span>
-        </label>
-        <label class="check-item" for="feature-hover-tooltip">
-          <input type="checkbox" id="feature-hover-tooltip" checked>
-          <span>Show conversion tooltip on hover</span>
-        </label>
-      </details>
+        <details class="pin-settings">
+          <summary class="setting-label">Tooltip pinning</summary>
+          <div class="setting-item">
+            <label for="pin-delay" class="setting-label">Hover delay (seconds)</label>
+            <input id="pin-delay" type="number" min="0.5" max="60" step="any" class="custom-input" value="3">
+          </div>
+          <div class="setting-item">
+            <label for="pin-trigger" class="setting-label">Pin immediately with</label>
+            <select id="pin-trigger" class="custom-select">
+              <option value="default">Ctrl + Q (default)</option>
+              <option value="keyboard">Custom keyboard shortcut</option>
+            </select>
+          </div>
+          <div id="pin-shortcut-row" class="setting-item" hidden>
+            <label for="pin-shortcut" class="setting-label">Shortcut</label>
+            <input id="pin-shortcut" class="custom-input" readonly placeholder="Click here, then press your shortcut">
+            <p id="pin-shortcut-help" class="setting-help" aria-live="polite">Use Ctrl, Alt or Shift with a key. Hover a price to use it.</p>
+          </div>
+        </details>
+        <details class="features-settings">
+          <summary class="setting-label">Features</summary>
+          <label class="check-item" for="feature-auto-detect">
+            <input type="checkbox" id="feature-auto-detect" checked>
+            <span>Auto-detect page currency</span>
+          </label>
+          <label class="check-item" for="feature-hover-tooltip">
+            <input type="checkbox" id="feature-hover-tooltip" checked>
+            <span>Show conversion tooltip on hover</span>
+          </label>
+        </details>
+      </div>
+
+      <!-- Quick Calculator / Rate Test -->
+      <div class="test-card">
+        <div class="test-header-row">
+          <div class="test-title">🧪 Quick Converter Test</div>
+          <button type="button" id="btn-swap-direction" class="swap-btn" title="Swap conversion direction">⇄ TRY → USD</button>
+        </div>
+        <div class="test-inputs">
+          <input type="number" id="test-try-input" placeholder="Price in TL (e.g. 25000)" class="custom-input">
+          <input type="date" id="test-date-input" class="custom-input" title="Leave empty for today's rate">
+        </div>
+        <button id="btn-test-convert" class="primary-btn">Convert to USD</button>
+        <div id="test-result" class="test-result hidden"></div>
+      </div>
+
+      <!-- Historical Cache Stats -->
+      <div class="cache-footer">
+        <span id="cache-stats-text">Cached Dates: 0</span>
+        <button id="btn-clear-cache" class="text-btn">Clear Cache</button>
+      </div>
     </div>
 
-    <!-- Quick Calculator / Rate Test -->
-    <div class="test-card">
-      <div class="test-header-row">
-        <div class="test-title">🧪 Quick Converter Test</div>
-        <button type="button" id="btn-swap-direction" class="swap-btn" title="Swap conversion direction">⇄ TRY → USD</button>
-      </div>
-      <div class="test-inputs">
-        <input type="number" id="test-try-input" placeholder="Price in TL (e.g. 25000)" class="custom-input">
-        <input type="date" id="test-date-input" class="custom-input" title="Leave empty for today's rate">
-      </div>
-      <button id="btn-test-convert" class="primary-btn">Convert to USD</button>
-      <div id="test-result" class="test-result hidden"></div>
-    </div>
-
-    <!-- Historical Cache Stats -->
-    <div class="cache-footer">
-      <span id="cache-stats-text">Cached Dates: 0</span>
+    <!-- Extension version -->
+    <div class="version-footer">
       <span id="extension-version" class="extension-version"></span>
-      <button id="btn-clear-cache" class="text-btn">Clear Cache</button>
     </div>
   </div>
 
   <script src="../shared/crypto-currencies.js"></script>
+  <script src="../shared/commodity-currencies.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

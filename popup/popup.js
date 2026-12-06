@@ -30,6 +30,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   const testDateInput = byId('test-date-input');
   const btnSwapDirection = byId('btn-swap-direction');
   const btnSwapCurrencies = byId('btn-swap-currencies');
+  const btnToggleSettings = byId('btn-toggle-settings');
+  const settingsPanel = byId('settings-panel');
+  // Settings start collapsed every time the popup opens; the arrow under the rate card shows or hides them
+  const setSettingsOpen = open => {
+    settingsPanel.classList.toggle('hidden', !open);
+    btnToggleSettings.classList.toggle('open', open);
+    btnToggleSettings.setAttribute('aria-expanded', String(open));
+    btnToggleSettings.title = open ? 'Hide settings' : 'Show settings';
+    btnToggleSettings.setAttribute('aria-label', btnToggleSettings.title);
+  };
+  btnToggleSettings.addEventListener('click', () => setSettingsOpen(settingsPanel.classList.contains('hidden')));
   let refreshDetectedButtons = null; // set once the detected-currency banner is built
   const btnTestConvert = byId('btn-test-convert');
   const testResult = byId('test-result');
@@ -40,7 +51,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let shortcut = null;
   let sourceCurrency = 'TRY';
   let currency = 'USD';
-  let currenciesMap = { ...DEFAULT_CURRENCIES, ...cryptoNameMap() };
+  let currenciesMap = { ...DEFAULT_CURRENCIES, ...cryptoNameMap(), ...commodityNameMap() };
   let testDirection = 'to_target'; // 'to_target' (sourceCurrency -> currency) or 'to_source' (currency -> sourceCurrency)
   let resultVersion = 0;
 
@@ -53,15 +64,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
   const symbol = (code = currency) => getCurrencySymbol(code);
-  const hasCrypto = () => isCryptoCurrency(sourceCurrency) || isCryptoCurrency(currency);
-  // Crypto rates are often tiny or huge, so they show significant digits instead of fixed decimals
-  const fmtRate = (value, fixedDigits) => hasCrypto()
+  const hasNonFiat = () => isNonFiatCurrency(sourceCurrency) || isNonFiatCurrency(currency);
+  // Crypto and metal rates are often tiny or huge, so they show significant digits instead of fixed decimals
+  const fmtRate = (value, fixedDigits) => hasNonFiat()
     ? value.toLocaleString('en-US', { maximumSignificantDigits: 6 })
     : value.toFixed(fixedDigits);
   // Fiat gets a symbol prefix (₺850), coins get a code suffix (850 BTC)
-  const withCode = (text, code) => isCryptoCurrency(code) ? `${text} ${code}` : `${symbol(code)}${text}`;
+  const withCode = (text, code) => isNonFiatCurrency(code) ? `${text} ${code}` : `${symbol(code)}${text}`;
   const format = (amount, digits = 2, code = currency) => {
-    const crypto = isCryptoCurrency(code);
+    const crypto = isNonFiatCurrency(code);
     try {
       return new Intl.NumberFormat('en-US', {
         style: 'currency', currency: code,
@@ -312,6 +323,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       refreshDetectedButtons = renderButtons;
       renderButtons();
       banner.classList.remove('hidden');
+      // The banner sits inside the collapsed settings, so flag the arrow to show it needs attention
+      btnToggleSettings.classList.add('has-alert');
     } catch {
       // Tab may not have a content script (e.g. chrome:// pages)
     }

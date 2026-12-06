@@ -341,26 +341,82 @@ body { max-height: 600px; overflow-y: auto; }
 
 /* Footer */
 .cache-footer {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   font-size: 11px;
   color: #64748b;
   padding: 0 4px;
 }
 
-#cache-stats-text {
-  justify-self: start;
-}
-
-#btn-clear-cache {
-  justify-self: end;
+.version-footer {
+  text-align: center;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: -4px;
 }
 
 .extension-version {
-  justify-self: center;
   white-space: nowrap;
-  text-align: center;
+}
+
+/* Settings arrow under the rate card and the dropdown it opens */
+.settings-toggle-row {
+  display: flex;
+  justify-content: center;
+  margin: -6px 0;
+}
+
+.settings-toggle-btn {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #34d399;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.settings-toggle-btn:hover {
+  border-color: #10b981;
+  background-color: #1e293b;
+}
+
+.settings-toggle-arrow {
+  display: flex;
+  transition: transform 0.25s;
+}
+
+.settings-toggle-btn.open .settings-toggle-arrow {
+  transform: rotate(180deg);
+}
+
+/* Green dot: the detected-currency prompt is waiting inside the settings */
+.settings-toggle-btn.has-alert::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 2px solid #0f172a;
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-panel.hidden {
+  display: none;
 }
 
 .text-btn {
@@ -602,7 +658,18 @@ body.light-theme { background-color: #f1f5f9; color: #0f172a; }
 .light-theme .rate-label { color: #64748b; }
 .light-theme .rate-value { color: #059669; }
 .light-theme .rate-subtext,
-.light-theme .cache-footer { color: #475569; }
+.light-theme .cache-footer,
+.light-theme .version-footer { color: #475569; }
+.light-theme .settings-toggle-btn {
+  background: #f8fafc;
+  color: #059669;
+  border-color: #cbd5e1;
+}
+.light-theme .settings-toggle-btn:hover {
+  background-color: #e2e8f0;
+  border-color: #10b981;
+}
+.light-theme .settings-toggle-btn.has-alert::after { border-color: #f8fafc; }
 .light-theme .icon-btn { filter: grayscale(0.3); }
 .light-theme .settings-group,
 .light-theme .test-card {

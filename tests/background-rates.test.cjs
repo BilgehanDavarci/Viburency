@@ -185,3 +185,75 @@ test('GET_CURRENCIES returns full currency map', async () => {
   assert.equal(res.success, true);
   assert.equal(res.data.PLN, 'Polish Zloty');
 });
+
+function xausResponse(params) {
+  return { ok: true, json: async () => ({
+    xau: { price: params.gold }, silver_usd_oz: params.silver, fx_rate: params.fx,
+    price_as_of: '2026-12-06T16:25:32.194Z', updated_at: '2026-12-06T16:25:59.574Z'
+  }) };
+}
+
+test('Gold latest rate is ounces per unit of TRY from the XAUS spot price in TRY', async () => {
+  const w = worker({}, async url => {
+    assert.ok(url.startsWith('https://xaus.com/api/v1/spot?'));
+    assert.equal(new URL(url).searchParams.get('currency'), 'TRY');
+    return xausResponse({ gold: 150000, silver: 46, fx: 34 });
+  });
+  const result = await w.send({ type: 'GET_LATEST_RATE', currency: 'XAU', base: 'TRY' });
+  assert.equal(result.data.rate, 1 / 150000);
+  assert.equal(result.data.date, '2026-12-06');
+  assert.equal(result.data.currency, 'XAU');
+});
+
+test('Silver is converted from USD using the fx rate of the requested currency', async () => {
+  const w = worker({}, async () => xausResponse({ gold: 3795, silver: 46, fx: 34 }));
+  const result = await w.send({ type: 'GET_LATEST_RATE', currency: 'XAG', base: 'TRY' });
+  assert.ok(Math.abs(result.data.rate - 1 / (46 * 34)) < 1e-12);
+});
+
+test('Gold as the source currency gives TRY per ounce', async () => {
+  const w = worker({}, async () => xausResponse({ gold: 150000, silver: 46, fx: 34 }));
+  const result = await w.send({ type: 'GET_LATEST_RATE', currency: 'TRY', base: 'XAU' });
+  assert.equal(result.data.rate, 150000);
+});
+
+test('Commodity historical dates fall back to the latest price instead of failing', async () => {
+  const w = worker({}, async () => xausResponse({ gold: 150000, silver: 46, fx: 34 }));
+  const result = await w.send({ type: 'GET_HISTORICAL_RATE', date: '2024-03-15', currency: 'XAU', base: 'TRY' });
+  assert.equal(result.data.isFallback, true);
+  assert.equal(result.data.rate, 1 / 150000);
+});
+
+test('GET_CURRENCIES includes gold and silver names', async () => {
+  const w = worker({}, async () => { throw new Error('offline'); });
+  const res = await w.send({ type: 'GET_CURRENCIES' });
+  assert.equal(res.data.XAU, 'Gold (troy oz)');
+  assert.equal(res.data.XAG, 'Silver (troy oz)');
+});
+
+test('Gold per gram converts the troy ounce price with 31.1034768 grams per ounce', async () => {
+  const w = worker({}, async () => xausResponse({ gold: 150000, silver: 46, fx: 34 }));
+  const result = await w.send({ type: 'GET_LATEST_RATE', currency: 'GLG', base: 'TRY' });
+  const perGram = 150000 / 31.1034768;
+  assert.ok(Math.abs(result.data.rate - 1 / perGram) < 1e-15);
+  assert.equal(result.data.currency, 'GLG');
+});
+
+test('Silver per gram uses the USD price converted to the requested currency', async () => {
+  const w = worker({}, async () => xausResponse({ gold: 3795, silver: 46, fx: 34 }));
+  const result = await w.send({ type: 'GET_LATEST_RATE', currency: 'SLG', base: 'TRY' });
+  assert.ok(Math.abs(result.data.rate - 1 / ((46 * 34) / 31.1034768)) < 1e-12);
+});
+
+test('Gold per gram as the source currency gives TRY per gram', async () => {
+  const w = worker({}, async () => xausResponse({ gold: 150000, silver: 46, fx: 34 }));
+  const result = await w.send({ type: 'GET_LATEST_RATE', currency: 'TRY', base: 'GLG' });
+  assert.ok(Math.abs(result.data.rate - 150000 / 31.1034768) < 1e-9);
+});
+
+test('Gram names appear in the currency list', async () => {
+  const w = worker({}, async () => { throw new Error('offline'); });
+  const res = await w.send({ type: 'GET_CURRENCIES' });
+  assert.equal(res.data.GLG, 'Gold (gram)');
+  assert.equal(res.data.SLG, 'Silver (gram)');
+});

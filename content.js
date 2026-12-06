@@ -305,7 +305,7 @@
   function formatCurrency(amount, decimals = 2, currencyCode = settings.targetCurrency) {
     try {
       // Coins often have tiny values per unit, so they keep up to 8 digits instead of the fiat setting
-      const digits = isCryptoCurrency(currencyCode) ? { min: 2, max: 8 } : { min: decimals, max: decimals };
+      const digits = isNonFiatCurrency(currencyCode) ? { min: 2, max: 8 } : { min: decimals, max: decimals };
       return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: currencyCode,
@@ -1634,7 +1634,7 @@
     tooltipEl.querySelector('.try2usd-tooltip-amount').textContent = formatCurrency(amount, settings.decimals);
     tooltipEl.querySelector('.tooltip-date').textContent = date === 'Live' ? '🟢 Today (Live Rate)' : '📅 ' + date;
     const inverse = rate > 0 ? (1 / rate) : 0;
-    const inverseText = !(inverse > 0) ? '-' : isCryptoCurrency(settings.targetCurrency) || isCryptoCurrency(fromCurrency)
+    const inverseText = !(inverse > 0) ? '-' : isNonFiatCurrency(settings.targetCurrency) || isNonFiatCurrency(fromCurrency)
       ? inverse.toLocaleString('en-US', { maximumSignificantDigits: 6 })
       : inverse.toFixed(2);
     tooltipEl.querySelector('.try2usd-tooltip-rate').textContent = `1 ${settings.targetCurrency} ≈ ${inverseText} ${fromCurrency}`;
