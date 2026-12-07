@@ -15,8 +15,8 @@
         <h1 class="title">Viburency</h1>
       </div>
       <div class="header-controls">
-        <label class="switch theme-switch" title="Light / dark theme">
-          <input type="checkbox" id="toggle-theme" aria-label="Light theme">
+        <label class="switch theme-switch" title="Light / dark theme" data-i18n-title="themeTitle">
+          <input type="checkbox" id="toggle-theme" aria-label="Light theme" data-i18n-aria="themeTitle">
           <span class="slider theme-slider">
             <span class="theme-knob">
               <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -34,29 +34,46 @@
     <!-- Live Rate Banner -->
     <div class="rate-card">
       <div class="rate-header">
-        <span class="rate-label">Live Exchange Rate</span>
-        <button id="btn-refresh-rate" class="icon-btn" title="Refresh exchange rate">🔄</button>
+        <span class="rate-label" data-i18n="liveRate">Live Exchange Rate</span>
+        <button id="btn-refresh-rate" class="icon-btn" title="Refresh exchange rate" data-i18n-title="refreshRate">🔄</button>
       </div>
-      <div class="rate-value" id="live-rate-display">Loading...</div>
-      <div class="rate-subtext" id="live-rate-date">Fetching latest ECB rates...</div>
+      <div class="rate-value" id="live-rate-display" dir="auto" data-i18n="loading">Loading...</div>
+      <div class="rate-subtext" id="live-rate-date" dir="auto" data-i18n="fetching">Fetching latest ECB rates...</div>
     </div>
 
     <!-- Settings arrow: opens and closes the settings dropdown below -->
     <div class="settings-toggle-row">
+      <!-- Language button: opens the list below. Shown only while settings are collapsed -->
+      <button type="button" id="btn-language" class="language-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="language-panel" title="Language" aria-label="Language">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.6 5.7 3.6 9s-1 6.3-3.6 9c-2.6-2.7-3.6-5.7-3.6-9s1-6.3 3.6-9z"/></svg>
+      </button>
       <button type="button" id="btn-toggle-settings" class="settings-toggle-btn" aria-expanded="false" aria-controls="settings-panel" title="Show settings" aria-label="Show settings">
         <span class="settings-toggle-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </button>
+      <!-- Reload button: restarts the extension so updated files take effect. Shown only while settings are collapsed -->
+      <button type="button" id="btn-reload-extension" class="reload-extension-btn" title="Reload extension" aria-label="Reload extension">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 3v6h-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div id="language-panel" class="language-panel hidden">
+      <div class="language-search">
+        <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+        <input type="text" id="language-search-input" class="currency-search-input" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="language-options" class="language-options" role="listbox"></div>
+      <div id="language-no-match" class="currency-option-empty" hidden></div>
     </div>
 
     <!-- Settings dropdown (collapsed when the popup opens) -->
     <div id="settings-panel" class="settings-panel hidden">
       <div class="settings-group">
-        <div id="detected-currencies-banner" class="detected-banner hidden" role="region" aria-label="Detected website currencies">
-          <div id="detected-currencies-text" class="detected-banner-text">Multiple currencies detected on this page. Which one should be used?</div>
+        <div id="detected-currencies-banner" class="detected-banner hidden" role="region" aria-label="Detected website currencies" data-i18n-aria="multiTitle">
+          <div id="detected-currencies-text" class="detected-banner-text" data-i18n="whichCurrency">Which currency should Viburency convert from?</div>
           <div id="detected-currencies-buttons" class="detected-buttons"></div>
         </div>
         <div class="setting-item">
-          <label for="source-currency-dropdown-btn" class="setting-label">Convert from</label>
+          <label for="source-currency-dropdown-btn" class="setting-label" data-i18n="convertFrom">Convert from</label>
           <div class="currency-dropdown" id="source-currency-dropdown">
             <button type="button" id="source-currency-dropdown-btn" class="currency-dropdown-btn" aria-haspopup="listbox" aria-expanded="false">
               <span id="source-currency-dropdown-label">TRY — Turkish Lira (₺)</span>
@@ -69,10 +86,10 @@
           </div>
         </div>
         <div class="swap-row">
-          <button type="button" id="btn-swap-currencies" class="currency-swap-btn" title="Swap from and to currencies" aria-label="Swap from and to currencies">⇅</button>
+          <button type="button" id="btn-swap-currencies" class="currency-swap-btn" title="Swap from and to currencies" aria-label="Swap from and to currencies" data-i18n-title="swapCurrencies" data-i18n-aria="swapCurrencies">⇅</button>
         </div>
         <div class="setting-item">
-          <label for="currency-dropdown-btn" class="setting-label">Convert to</label>
+          <label for="currency-dropdown-btn" class="setting-label" data-i18n="convertTo">Convert to</label>
           <div class="currency-dropdown" id="currency-dropdown">
             <button type="button" id="currency-dropdown-btn" class="currency-dropdown-btn" aria-haspopup="listbox" aria-expanded="false">
               <span id="currency-dropdown-label">USD — United States Dollar ($)</span>
@@ -85,7 +102,7 @@
           </div>
         </div>
         <div class="setting-item">
-          <label for="select-display-mode" class="setting-label">Display Format</label>
+          <label for="select-display-mode" class="setting-label" data-i18n="displayFormat">Display Format</label>
           <select id="select-display-mode" class="custom-select">
             <option value="replace">Replace with USD ($850)</option>
             <option value="both_try_first">TRY first: 29.399 TL ($850)</option>
@@ -94,40 +111,40 @@
         </div>
 
         <div class="setting-item">
-          <label for="select-decimals" class="setting-label">Decimal Precision</label>
+          <label for="select-decimals" class="setting-label" data-i18n="decimalPrecision">Decimal Precision</label>
           <select id="select-decimals" class="custom-select">
             <option value="2">2 Decimals ($850.50)</option>
             <option value="0">Rounded ($851)</option>
           </select>
         </div>
         <details class="pin-settings">
-          <summary class="setting-label">Tooltip pinning</summary>
+          <summary class="setting-label" data-i18n="tooltipPinning">Tooltip pinning</summary>
           <div class="setting-item">
-            <label for="pin-delay" class="setting-label">Hover delay (seconds)</label>
+            <label for="pin-delay" class="setting-label" data-i18n="hoverDelay">Hover delay (seconds)</label>
             <input id="pin-delay" type="number" min="0.5" max="60" step="any" class="custom-input" value="3">
           </div>
           <div class="setting-item">
-            <label for="pin-trigger" class="setting-label">Pin immediately with</label>
+            <label for="pin-trigger" class="setting-label" data-i18n="pinWith">Pin immediately with</label>
             <select id="pin-trigger" class="custom-select">
-              <option value="default">Ctrl + Q (default)</option>
-              <option value="keyboard">Custom keyboard shortcut</option>
+              <option value="default" data-i18n="defaultShortcut">Ctrl + Q (default)</option>
+              <option value="keyboard" data-i18n="customShortcut">Custom keyboard shortcut</option>
             </select>
           </div>
           <div id="pin-shortcut-row" class="setting-item" hidden>
-            <label for="pin-shortcut" class="setting-label">Shortcut</label>
-            <input id="pin-shortcut" class="custom-input" readonly placeholder="Click here, then press your shortcut">
-            <p id="pin-shortcut-help" class="setting-help" aria-live="polite">Use Ctrl, Alt or Shift with a key. Hover a price to use it.</p>
+            <label for="pin-shortcut" class="setting-label" data-i18n="shortcut">Shortcut</label>
+            <input id="pin-shortcut" class="custom-input" readonly placeholder="Click here, then press your shortcut" data-i18n-placeholder="shortcutPlaceholder">
+            <p id="pin-shortcut-help" class="setting-help" aria-live="polite" data-i18n="shortcutHelp">Use Ctrl, Alt or Shift with a key. Hover a price to use it.</p>
           </div>
         </details>
         <details class="features-settings">
-          <summary class="setting-label">Features</summary>
+          <summary class="setting-label" data-i18n="features">Features</summary>
           <label class="check-item" for="feature-auto-detect">
             <input type="checkbox" id="feature-auto-detect" checked>
-            <span>Auto-detect page currency</span>
+            <span data-i18n="autoDetect">Auto-detect page currency</span>
           </label>
           <label class="check-item" for="feature-hover-tooltip">
             <input type="checkbox" id="feature-hover-tooltip" checked>
-            <span>Show conversion tooltip on hover</span>
+            <span data-i18n="hoverTooltipOption">Show conversion tooltip on hover</span>
           </label>
         </details>
       </div>
@@ -135,12 +152,12 @@
       <!-- Quick Calculator / Rate Test -->
       <div class="test-card">
         <div class="test-header-row">
-          <div class="test-title">🧪 Quick Converter Test</div>
-          <button type="button" id="btn-swap-direction" class="swap-btn" title="Swap conversion direction">⇄ TRY → USD</button>
+          <div class="test-title">🧪 <span data-i18n="quickTest">Quick Converter Test</span></div>
+          <button type="button" id="btn-swap-direction" class="swap-btn" title="Swap conversion direction" data-i18n-title="swapDirection">⇄ TRY → USD</button>
         </div>
         <div class="test-inputs">
           <input type="number" id="test-try-input" placeholder="Price in TL (e.g. 25000)" class="custom-input">
-          <input type="date" id="test-date-input" class="custom-input" title="Leave empty for today's rate">
+          <input type="date" id="test-date-input" class="custom-input" title="Leave empty for today's rate" data-i18n-title="emptyDate">
         </div>
         <button id="btn-test-convert" class="primary-btn">Convert to USD</button>
         <div id="test-result" class="test-result hidden"></div>
@@ -149,7 +166,7 @@
       <!-- Historical Cache Stats -->
       <div class="cache-footer">
         <span id="cache-stats-text">Cached Dates: 0</span>
-        <button id="btn-clear-cache" class="text-btn">Clear Cache</button>
+        <button id="btn-clear-cache" class="text-btn" data-i18n="clearCache">Clear Cache</button>
       </div>
     </div>
 
@@ -161,6 +178,10 @@
 
   <script src="../shared/crypto-currencies.js"></script>
   <script src="../shared/commodity-currencies.js"></script>
+  <script src="../shared/locales-1.js"></script>
+  <script src="../shared/locales-2.js"></script>
+  <script src="../shared/locales-3.js"></script>
+  <script src="../shared/i18n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

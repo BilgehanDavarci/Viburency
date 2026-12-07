@@ -20,7 +20,7 @@
     const doc = win.document;
     doc.open(); doc.write(markup); doc.close();
     await waitFor(() => doc.readyState === 'complete');
-    const state = { enabled: true, displayMode: 'both_try_first', decimals: 2, ...settings };
+    const state = { enabled: true, language: 'en', displayMode: 'both_try_first', decimals: 2, ...settings };
     const requests = [], pending = [];
     let cleared = false;
     win.chrome = {
@@ -60,7 +60,7 @@
 
   await test('Existing popup layout is renamed and defaults to USD', async () => {
     const { doc } = await fixture();
-    assert(doc.title === 'TRY Converter' && doc.querySelector('h1').textContent === 'TRY Converter', 'Old extension name remains');
+    assert(doc.title === 'Viburency' && doc.querySelector('h1').textContent === 'Viburency', 'Old extension name remains');
     assert(doc.getElementById('select-target-currency').value === 'USD', 'Existing installation lost USD default');
     assert(doc.getElementById('live-rate-display').textContent === '1 USD = 50.00 TRY', 'USD banner incorrect');
     assert(doc.getElementById('select-display-mode').value === 'both_try_first', 'Saved display mode lost');

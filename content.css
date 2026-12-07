@@ -205,8 +205,7 @@ svg .try2usd-converted {
   box-shadow: none;
 }
 
-.try2usd-conversion-card,
-.try2usd-affiliate-placeholder {
+.try2usd-conversion-card {
   box-sizing: border-box;
   width: 100%;
   padding: 8px 12px;
@@ -215,18 +214,6 @@ svg .try2usd-converted {
   background: #0f172a;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
 }
-
-.try2usd-affiliate-placeholder {
-  margin-top: 8px;
-  min-height: 118px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.try2usd-affiliate-title { font-weight: 700; color: #34d399; }
-.try2usd-affiliate-empty { color: #94a3b8; flex: 1; }
-.try2usd-affiliate-status { font-size: 11px; color: #64748b; }
 
 .try2usd-pinned-tooltip .tooltip-title {
   justify-content: space-between;
@@ -242,7 +229,7 @@ svg .try2usd-converted {
 }
 
 .try2usd-pinned-tooltip .tooltip-row > :last-child {
-  text-align: right;
+  text-align: end;
 }
 
 .try2usd-pinned-tooltip.try2usd-dragging .tooltip-title {

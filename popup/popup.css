@@ -364,7 +364,163 @@ body { max-height: 600px; overflow-y: auto; }
 .settings-toggle-row {
   display: flex;
   justify-content: center;
+  position: relative;
   margin: -6px 0;
+}
+
+/* Language button at the left edge, on the same line as the arrow and reload button */
+.language-btn {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #34d399;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.language-btn:hover,
+.language-btn[aria-expanded="true"] {
+  border-color: #10b981;
+  background-color: #1e293b;
+}
+
+.language-btn.hidden,
+.language-panel.hidden {
+  display: none;
+}
+
+/* In the page flow, so the popup grows to fit it; long list scrolls inside */
+.language-panel {
+  position: relative;
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-top: -4px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+}
+
+.language-search {
+  position: relative;
+}
+
+.language-search svg {
+  position: absolute;
+  inset-inline-start: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+}
+
+.language-search .currency-search-input {
+  padding-block: 6px;
+  padding-inline: 27px 8px;
+}
+
+.language-options {
+  position: relative;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.language-option[hidden] {
+  display: none;
+}
+
+.language-option {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.language-option:hover,
+.language-option:focus-visible {
+  background: #334155;
+  outline: none;
+}
+
+.language-option.selected {
+  color: #34d399;
+  font-weight: 600;
+}
+
+.light-theme .language-btn { background: #f8fafc; color: #059669; border-color: #cbd5e1; }
+.light-theme .language-btn:hover,
+.light-theme .language-btn[aria-expanded="true"] { background-color: #e2e8f0; border-color: #10b981; }
+.light-theme .language-panel { background: #ffffff; border-color: #cbd5e1; }
+.light-theme .language-option { color: #1e293b; }
+.light-theme .language-option:hover,
+.light-theme .language-option:focus-visible { background: #e2e8f0; }
+.light-theme .language-option.selected { color: #059669; }
+
+/* Reload button sits at the right edge of the popup, on the same line as the settings arrow */
+.reload-extension-btn {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #34d399;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+}
+
+.reload-extension-btn:hover {
+  border-color: #10b981;
+  background-color: #1e293b;
+}
+
+.reload-extension-btn:hover svg {
+  transform: rotate(90deg);
+}
+
+.reload-extension-btn svg {
+  transition: transform 0.3s;
+}
+
+.reload-extension-btn.hidden {
+  display: none;
+}
+
+.light-theme .reload-extension-btn {
+  background: #f8fafc;
+  color: #059669;
+  border-color: #cbd5e1;
+}
+
+.light-theme .reload-extension-btn:hover {
+  background-color: #e2e8f0;
+  border-color: #10b981;
 }
 
 .settings-toggle-btn {

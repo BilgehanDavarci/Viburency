@@ -31,16 +31,67 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnSwapDirection = byId('btn-swap-direction');
   const btnSwapCurrencies = byId('btn-swap-currencies');
   const btnToggleSettings = byId('btn-toggle-settings');
+  const btnReloadExtension = byId('btn-reload-extension');
   const settingsPanel = byId('settings-panel');
+  const btnLanguage = byId('btn-language');
+  const languagePanel = byId('language-panel');
+  const languageSearch = byId('language-search-input');
+  const languageOptions = byId('language-options');
+  // Ignores case and accents, so "turkce" finds Türkçe
+  const foldText = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const filterLanguages = () => {
+    const query = foldText(languageSearch.value.trim());
+    let shown = 0;
+    for (const option of languageOptions.children) {
+      option.hidden = !option.dataset.search.includes(query);
+      if (!option.hidden) shown++;
+    }
+    byId('language-no-match').hidden = shown > 0;
+    languageOptions.scrollTop = 0;
+  };
+  languageSearch.addEventListener('input', filterLanguages);
+  languageSearch.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing && languageSearch.value.trim()) {
+      languageOptions.querySelector('.language-option:not([hidden])')?.click();
+    }
+  });
+  let language = 'en';
+  let t = createTranslator(language);
+  const setLanguageListOpen = open => {
+    languagePanel.classList.toggle('hidden', !open);
+    btnLanguage.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    languageSearch.value = '';
+    filterLanguages();
+    const selected = languageOptions.querySelector('.selected');
+    if (selected) languageOptions.scrollTop = selected.offsetTop - languageOptions.clientHeight / 2;
+    languageSearch.focus({ preventScroll: true });
+  };
   // Settings start collapsed every time the popup opens; the arrow under the rate card shows or hides them
   const setSettingsOpen = open => {
     settingsPanel.classList.toggle('hidden', !open);
     btnToggleSettings.classList.toggle('open', open);
     btnToggleSettings.setAttribute('aria-expanded', String(open));
-    btnToggleSettings.title = open ? 'Hide settings' : 'Show settings';
+    btnToggleSettings.title = t(open ? 'hideSettings' : 'showSettings');
     btnToggleSettings.setAttribute('aria-label', btnToggleSettings.title);
+    // Reload sits beside the arrow only in the basic (collapsed) view
+    btnReloadExtension.classList.toggle('hidden', open);
+    btnLanguage.classList.toggle('hidden', open);
+    if (open) setLanguageListOpen(false);
   };
+  btnLanguage.addEventListener('click', () => setLanguageListOpen(languagePanel.classList.contains('hidden')));
+  document.addEventListener('click', event => {
+    if (!languagePanel.contains(event.target) && !btnLanguage.contains(event.target)) setLanguageListOpen(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !languagePanel.classList.contains('hidden')) {
+      event.preventDefault(); // otherwise Escape also closes the whole popup
+      setLanguageListOpen(false);
+      btnLanguage.focus();
+    }
+  });
   btnToggleSettings.addEventListener('click', () => setSettingsOpen(settingsPanel.classList.contains('hidden')));
+  btnReloadExtension.addEventListener('click', () => chrome.runtime.reload());
   let refreshDetectedButtons = null; // set once the detected-currency banner is built
   const btnTestConvert = byId('btn-test-convert');
   const testResult = byId('test-result');
@@ -83,50 +134,110 @@ document.addEventListener('DOMContentLoaded', async () => {
       return `${amount.toFixed(digits)} ${code}`;
     }
   };
+  let displayNames = null; // localized currency names, for languages other than English
+  const currencyName = code => {
+    if (VIBURENCY_METALS[code]) return t(VIBURENCY_METALS[code]);
+    const english = currenciesMap[code] || code;
+    if (!displayNames || isCryptoCurrency(code)) return english;
+    try {
+      const name = displayNames.of(code);
+      return name && name !== code ? name : english;
+    } catch {
+      return english;
+    }
+  };
+
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    for (const element of document.querySelectorAll('[data-i18n]')) element.textContent = t(element.dataset.i18n);
+    for (const element of document.querySelectorAll('[data-i18n-title]')) element.title = t(element.dataset.i18nTitle);
+    for (const element of document.querySelectorAll('[data-i18n-placeholder]')) element.placeholder = t(element.dataset.i18nPlaceholder);
+    for (const element of document.querySelectorAll('[data-i18n-aria]')) element.setAttribute('aria-label', t(element.dataset.i18nAria));
+    // Only the text blocks flip for right-to-left languages; the header and button row keep their places
+    for (const element of [document.querySelector('.rate-card'), settingsPanel]) element.dir = textDirection(language);
+    byId('source-currency-search-input').placeholder = t('searchCurrency', { examples: 'TRY, USD, €' });
+    currencySearchInput.placeholder = t('searchCurrency', { examples: 'EUR, JPY, £' });
+    btnToggleSettings.title = t(settingsPanel.classList.contains('hidden') ? 'showSettings' : 'hideSettings');
+    btnToggleSettings.setAttribute('aria-label', btnToggleSettings.title);
+    btnReloadExtension.title = t('reload');
+    btnReloadExtension.setAttribute('aria-label', t('reload'));
+    const current = VIBURENCY_LANGUAGES.find(([code]) => code === language)[1];
+    btnLanguage.title = `${t('language')}: ${current}`;
+    btnLanguage.setAttribute('aria-label', btnLanguage.title);
+    languageOptions.setAttribute('aria-label', t('language'));
+    languageSearch.placeholder = t('searchLanguage');
+    languageSearch.setAttribute('aria-label', t('searchLanguage'));
+    languageSearch.parentElement.dir = textDirection(language);
+    byId('language-no-match').textContent = t('noLanguage');
+    // A language is found by its own name, its code, its English name or its name in the current language
+    const namers = [...new Set(['en', language])]
+      .filter(code => Intl.DisplayNames.supportedLocalesOf([code]).length)
+      .map(code => new Intl.DisplayNames([code], { type: 'language' }));
+    languageOptions.replaceChildren(...VIBURENCY_LANGUAGES.map(([code, name]) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = `language-option${code === language ? ' selected' : ''}`;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(code === language));
+      // The name is isolated so right-to-left names keep the same "Name (CODE)" order as the rest
+      const label = document.createElement('bdi');
+      label.lang = code;
+      label.textContent = name;
+      option.append(label, ` (${languageTag(code)})`);
+      option.dataset.search = foldText([code, languageTag(code), name, ...namers.map(namer => namer.of(code))].join('\n'));
+      option.addEventListener('click', async () => {
+        if (code === language) return setLanguageListOpen(false);
+        await chrome.storage.local.set({ language: code });
+        location.reload(); // reopening is the simplest way to redraw every label
+      });
+      return option;
+    }));
+  }
+
   const send = (type, extra = {}, selected = currency, base = sourceCurrency) =>
     chrome.runtime.sendMessage({ type, currency: selected, base, ...extra });
 
   function updateCurrencyLabels() {
     const fromSym = symbol(sourceCurrency);
     const toSym = symbol(currency);
-    const fromName = currenciesMap[sourceCurrency] || sourceCurrency;
-    const toName = currenciesMap[currency] || currency;
+    const fromName = currencyName(sourceCurrency);
+    const toName = currencyName(currency);
     byId('source-currency-dropdown-label').textContent = `${sourceCurrency} — ${fromName} (${fromSym})`;
     currencyDropdownLabel.textContent = `${currency} — ${toName} (${toSym})`;
     document.querySelector('.logo-icon').textContent = `${fromSym}⇄${toSym}`;
-    selectDisplayMode.options[0].textContent = `Replace with ${currency} (${toSym}850)`;
-    selectDisplayMode.options[1].textContent = `${sourceCurrency} first: ${fromSym}100 (${toSym}850)`;
-    selectDisplayMode.options[2].textContent = `${currency} first: ${toSym}850 (${fromSym}100)`;
-    selectDecimals.options[0].textContent = `2 Decimals (${toSym}850.50)`;
-    selectDecimals.options[1].textContent = `Rounded (${toSym}851)`;
+    selectDisplayMode.options[0].textContent = t('replaceWith', { code: currency, sample: `${toSym}850` });
+    selectDisplayMode.options[1].textContent = t('firstFormat', { code: sourceCurrency, sample: `${fromSym}100 (${toSym}850)` });
+    selectDisplayMode.options[2].textContent = t('firstFormat', { code: currency, sample: `${toSym}850 (${fromSym}100)` });
+    selectDecimals.options[0].textContent = t('twoDecimals', { sample: `${toSym}850.50` });
+    selectDecimals.options[1].textContent = t('rounded', { sample: `${toSym}851` });
     updateTestDirectionUI();
   }
 
   function updateTestDirectionUI() {
     if (testDirection === 'to_source') {
       btnSwapDirection.textContent = `⇄ ${currency} → ${sourceCurrency}`;
-      testTryInput.placeholder = `Price in ${currency} (e.g. 100)`;
-      btnTestConvert.textContent = `Convert to ${sourceCurrency}`;
+      testTryInput.placeholder = t('priceIn', { code: currency });
+      btnTestConvert.textContent = t('convertToCode', { code: sourceCurrency });
     } else {
       btnSwapDirection.textContent = `⇄ ${sourceCurrency} → ${currency}`;
-      testTryInput.placeholder = `Price in ${sourceCurrency} (e.g. 100)`;
-      btnTestConvert.textContent = `Convert to ${currency}`;
+      testTryInput.placeholder = t('priceIn', { code: sourceCurrency });
+      btnTestConvert.textContent = t('convertToCode', { code: currency });
     }
   }
 
   function displayRateInfo(rate, date) {
     if (!(rate > 0)) {
-      liveRateDisplay.textContent = 'Rate unavailable';
-      liveRateDate.textContent = `Refresh to retry the ${sourceCurrency}/${currency} rate`;
+      liveRateDisplay.textContent = t('rateUnavailable');
+      liveRateDate.textContent = t('refreshRetry', { pair: `${sourceCurrency}/${currency}` });
       return;
     }
     liveRateDisplay.textContent = `1 ${currency} = ${fmtRate(1 / rate, 2)} ${sourceCurrency}`;
-    liveRateDate.textContent = `1 ${sourceCurrency} = ${withCode(fmtRate(rate, 5), currency)} • ${date || 'Cached fallback'}`;
+    liveRateDate.textContent = `1 ${sourceCurrency} = ${withCode(fmtRate(rate, 5), currency)} • ${date || t('cachedFallback')}`;
   }
 
   async function loadLiveRate(force = false) {
     const selected = currency;
-    liveRateDisplay.textContent = force ? 'Updating...' : 'Loading...';
+    liveRateDisplay.textContent = t(force ? 'updating' : 'loading');
     try {
       const response = await send(force ? 'FORCE_REFRESH_RATE' : 'GET_LATEST_RATE', {}, selected);
       if (selected !== currency) return;
@@ -142,14 +253,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     const selected = currency;
     try {
       const response = await send('GET_CACHE_STATS', {}, selected);
-      if (selected === currency) cacheStatsText.textContent = `Cached Dates: ${response?.data?.cachedHistoricalDatesCount || 0}`;
+      if (selected === currency) cacheStatsText.textContent = t('cachedDates', { count: response?.data?.cachedHistoricalDatesCount || 0 });
     } catch (error) {
-      if (selected === currency) cacheStatsText.textContent = 'Cached Dates: 0';
+      if (selected === currency) cacheStatsText.textContent = t('cachedDates', { count: 0 });
     }
   }
 
   testDateInput.max = new Date().toISOString().split('T')[0];
-  const settings = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut', 'autoDetect', 'hoverTooltip', 'theme']);
+  const settings = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut', 'autoDetect', 'hoverTooltip', 'theme', 'language']);
+  language = resolveLanguage(settings.language, chrome.i18n?.getUILanguage?.() || navigator.language);
+  t = createTranslator(language);
+  try {
+    // Only if the browser knows the language; otherwise it would silently use the system's language instead
+    if (language !== 'en' && Intl.DisplayNames.supportedLocalesOf([language]).length) {
+      displayNames = new Intl.DisplayNames([language], { type: 'currency' });
+    }
+  } catch { /* English names are used instead */ }
+  applyLanguage();
   sourceCurrency = /^[A-Z]{3}$/.test(settings.sourceCurrency || '') ? settings.sourceCurrency : 'TRY';
   currency = /^[A-Z]{3}$/.test(settings.targetCurrency || '') ? settings.targetCurrency : 'USD';
   toggleEnabled.checked = settings.enabled !== false;
@@ -174,11 +294,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderOptions(filter = '') {
       const q = filter.trim().toLowerCase();
       const selected = getSelected();
-      const entries = Object.entries(currenciesMap).sort(([a], [b]) => a.localeCompare(b));
+      const entries = Object.keys(currenciesMap).map(code => [code, currencyName(code)]).sort(([a], [b]) => a.localeCompare(b));
       const filtered = q
         ? entries.filter(([code, name]) => {
             const sym = getCurrencySymbol(code).toLowerCase();
-            return code.toLowerCase().includes(q) || name.toLowerCase().includes(q) || sym.includes(q);
+            return code.toLowerCase().includes(q) || name.toLowerCase().includes(q) ||
+              String(currenciesMap[code]).toLowerCase().includes(q) || sym.includes(q);
           })
         : entries;
 
@@ -186,7 +307,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'currency-option-empty';
-        empty.textContent = 'No matching currencies';
+        empty.textContent = t('noMatch');
         optionsList.appendChild(empty);
         return;
       }
@@ -352,7 +473,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     else if (shortcut) chrome.storage.local.set({ pinShortcut: shortcut });
     displayShortcut();
     if (pinTrigger.value === 'keyboard') {
-      shortcutHelp.textContent = shortcut ? 'Hover a price and press this shortcut to pin it.' : 'Press a shortcut to save it. Ctrl + Q stays active until then.';
+      shortcutHelp.textContent = t(shortcut ? 'shortcutHover' : 'shortcutPress');
       pinShortcut.focus();
     }
   });
@@ -361,12 +482,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     event.preventDefault();
     if (event.repeat || /^(Control|Alt|Shift|Meta)$/.test(event.key)) return;
     if (!event.code || event.key === 'Escape' || !(event.ctrlKey || event.altKey || event.shiftKey || event.metaKey)) {
-      shortcutHelp.textContent = 'Use Ctrl, Alt or Shift with a key. Browser-reserved shortcuts may be unavailable.';
+      shortcutHelp.textContent = t('shortcutInvalid');
       return;
     }
     shortcut = { type: 'keyboard', code: event.code, ctrlKey: event.ctrlKey, altKey: event.altKey, shiftKey: event.shiftKey, metaKey: event.metaKey };
     chrome.storage.local.set({ pinShortcut: shortcut });
-    shortcutHelp.textContent = 'Saved. Hover a price and press this shortcut to pin it.';
+    shortcutHelp.textContent = t('shortcutSaved');
     displayShortcut();
   });
 
@@ -406,22 +527,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     const amount = Number(testTryInput.value);
     testResult.classList.remove('hidden');
     if (!Number.isFinite(amount) || amount <= 0) {
-      testResult.textContent = `Please enter a valid price in ${testDirection === 'to_source' ? currency : sourceCurrency}.`;
+      testResult.textContent = t('enterValid', { code: testDirection === 'to_source' ? currency : sourceCurrency });
       return;
     }
     const date = testDateInput.value;
-    testResult.textContent = 'Looking up exchange rate...';
+    testResult.textContent = t('lookingUp');
     try {
       const response = await send(date ? 'GET_HISTORICAL_RATE' : 'GET_LATEST_RATE', date ? { date } : {}, selected);
       if (version !== resultVersion || selected !== currency) return;
-      if (!response?.success || !(response.data?.rate > 0)) throw new Error('Could not fetch rate for this date.');
+      if (!response?.success || !(response.data?.rate > 0)) throw new Error(t('fetchFailed'));
       const { rate, actualDate } = response.data;
-      const effectiveDate = date ? (actualDate || date) : `Live (${response.data.date || 'Cached fallback'})`;
+      const effectiveDate = date ? (actualDate || date) : t('live', { date: response.data.date || t('cachedFallback') });
       const converted = testDirection === 'to_source'
         ? format(amount / rate, 2, sourceCurrency)
         : format(amount * rate, 2, currency);
       testResult.innerHTML = `<div style="font-size:14px;font-weight:700;color:#34d399;margin-bottom:4px;">${converted}</div>
-        <div style="font-size:11px;color:#94a3b8;">📅 Rate on <strong>${effectiveDate}</strong>: 1 ${sourceCurrency} = ${withCode(fmtRate(rate, 5), currency)} (1 ${currency} ≈ ${fmtRate(1 / rate, 2)} ${sourceCurrency})</div>`;
+        <div style="font-size:11px;color:#94a3b8;">📅 ${t('rateOn', { date: `<strong>${effectiveDate}</strong>` })}: 1 ${sourceCurrency} = ${withCode(fmtRate(rate, 5), currency)} (1 ${currency} ≈ ${fmtRate(1 / rate, 2)} ${sourceCurrency})</div>`;
       await loadCacheStats();
     } catch (error) {
       if (version === resultVersion) testResult.textContent = error.message;

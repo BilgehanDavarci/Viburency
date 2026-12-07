@@ -1,4 +1,4 @@
-// content.js - TRY Converter: live & historical USD/EUR conversion
+// content.js - Viburency: live & historical USD/EUR conversion
 // Compatible with all Turkish e-commerce platforms (Akakçe, Hepsiburada, Trendyol, Epey, Amazon, etc.)
 
 (function () {
@@ -139,11 +139,20 @@
     }
   }
 
+  // Interface language of the on-page windows
+  let uiLanguage = 'en';
+  let t = createTranslator(uiLanguage);
+  function setUiLanguage(saved) {
+    uiLanguage = resolveLanguage(saved, chrome.i18n?.getUILanguage?.() || navigator.language);
+    t = createTranslator(uiLanguage);
+  }
+
   // Initialize extension
   async function init() {
     createFloatingTooltip();
 
-    const stored = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'customRate', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut', 'autoDetect', 'hoverTooltip']);
+    const stored = await chrome.storage.local.get(['enabled', 'displayMode', 'decimals', 'customRate', 'sourceCurrency', 'targetCurrency', 'pinDelaySeconds', 'pinShortcut', 'autoDetect', 'hoverTooltip', 'language']);
+    setUiLanguage(stored.language);
     if (typeof stored.enabled !== 'undefined') settings.enabled = stored.enabled;
     settings.autoDetect = stored.autoDetect !== false;
     settings.hoverTooltip = stored.hoverTooltip !== false;
@@ -758,7 +767,6 @@
     };
     compoundPriceStates.set(el, state);
 
-    el.setAttribute('data-original-html', el.innerHTML);
     el.setAttribute('data-original-text', fullText);
     el.setAttribute('data-source-currency', settings.sourceCurrency);
     el.setAttribute('data-try-value', tryVal);
@@ -803,7 +811,6 @@
       currencyIcons: icons
     };
     compoundPriceStates.set(el, state);
-    el.setAttribute('data-original-html', el.innerHTML);
     el.setAttribute('data-original-text', originalPriceText);
     el.setAttribute('data-source-currency', 'TRY');
     el.setAttribute('data-try-value', tryVal);
@@ -1226,20 +1233,14 @@
         el.classList.remove('try2usd-converted');
         continue;
       }
-      const origHtml = el.getAttribute('data-original-html');
+      // What is left are inline spans, or copies the site made of converted elements: put the original text back
       const origText = el.getAttribute('data-original-text');
-
-      if (origHtml) {
-        el.innerHTML = origHtml;
+      if (!origText) continue;
+      if (el.tagName === 'SPAN' && el.classList.length === 1) {
+        el.parentNode.replaceChild(document.createTextNode(origText), el);
+      } else {
+        el.textContent = origText;
         el.classList.remove('try2usd-converted');
-      } else if (origText) {
-        if (el.tagName === 'SPAN') {
-          const textNode = document.createTextNode(origText);
-          el.parentNode.replaceChild(textNode, el);
-        } else {
-          el.textContent = origText;
-          el.classList.remove('try2usd-converted');
-        }
       }
     }
 
@@ -1281,7 +1282,9 @@
 
     // Include already-converted elements so subsequent scans keep full page awareness
     for (const el of document.querySelectorAll('.try2usd-converted[data-source-currency]')) {
-      bump(el.getAttribute('data-source-currency'));
+      // Count only well-formed currency codes
+      const code = el.getAttribute('data-source-currency');
+      if (/^[A-Z]{3}$/.test(code)) bump(code);
     }
 
     // CSS-only TRY icons
@@ -1384,18 +1387,20 @@
     prompt.id = 'try2usd-currency-prompt';
     prompt.dataset.currencies = key;
     prompt.setAttribute('role', 'dialog');
-    prompt.setAttribute('aria-label', 'Select currency to convert from');
+    prompt.setAttribute('aria-label', t('whichCurrency'));
+    prompt.dir = textDirection(uiLanguage);
+    prompt.lang = uiLanguage;
 
     const header = document.createElement('div');
     header.className = 'try2usd-prompt-header';
     const title = document.createElement('span');
     title.className = 'try2usd-prompt-title';
-    title.textContent = 'Multiple currencies detected';
+    title.textContent = t('multiTitle');
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'try2usd-prompt-close';
     closeBtn.textContent = '×';
-    closeBtn.title = 'Dismiss';
+    closeBtn.title = t('dismiss');
     closeBtn.addEventListener('click', () => {
       multiCurrencyPromptDismissed = true;
       hideMultiCurrencyPrompt();
@@ -1404,7 +1409,7 @@
 
     const body = document.createElement('div');
     body.className = 'try2usd-prompt-body';
-    body.textContent = 'Which currency should Viburency convert from?';
+    body.textContent = t('whichCurrency');
 
     const actions = document.createElement('div');
     actions.className = 'try2usd-prompt-actions';
@@ -1622,17 +1627,22 @@
     const date = target.getAttribute('data-date') || 'Live';
     tooltipEl.innerHTML = `
       <div class="tooltip-title"><span></span></div>
-      <div class="tooltip-row"><span>Original Price:</span><strong class="try2usd-tooltip-original" style="color:#f1f5f9;"></strong></div>
-      <div class="tooltip-row"><span class="try2usd-tooltip-currency"></span><strong class="try2usd-tooltip-amount" style="color:#34d399;"></strong></div>
-      <div class="tooltip-row"><span>Rate Date:</span><span class="tooltip-date"></span></div>
-      <div class="tooltip-row" style="font-size:11px;opacity:0.8;margin-top:4px;"><span>Exchange Rate:</span><span class="try2usd-tooltip-rate"></span></div>
+      <div class="tooltip-row"><span class="try2usd-label-original"></span><strong class="try2usd-tooltip-original" dir="auto" style="color:#f1f5f9;"></strong></div>
+      <div class="tooltip-row"><span class="try2usd-tooltip-currency"></span><strong class="try2usd-tooltip-amount" dir="ltr" style="color:#34d399;"></strong></div>
+      <div class="tooltip-row"><span class="try2usd-label-date"></span><span class="tooltip-date" dir="auto"></span></div>
+      <div class="tooltip-row" style="font-size:11px;opacity:0.8;margin-top:4px;"><span class="try2usd-label-rate"></span><span class="try2usd-tooltip-rate" dir="ltr"></span></div>
     `;
     tooltipEl.setAttribute('data-source-currency', fromCurrency);
-    tooltipEl.querySelector('.tooltip-title span').textContent = `💱 ${fromCurrency} → ${settings.targetCurrency} Conversion`;
+    tooltipEl.dir = textDirection(uiLanguage);
+    tooltipEl.lang = uiLanguage;
+    tooltipEl.querySelector('.try2usd-label-original').textContent = t('originalPrice');
+    tooltipEl.querySelector('.try2usd-label-date').textContent = t('rateDate');
+    tooltipEl.querySelector('.try2usd-label-rate').textContent = t('exchangeRate');
+    tooltipEl.querySelector('.tooltip-title span').textContent = `💱 ${t('conversionTitle', { from: fromCurrency, to: settings.targetCurrency })}`;
     tooltipEl.querySelector('.try2usd-tooltip-original').textContent = original;
-    tooltipEl.querySelector('.try2usd-tooltip-currency').textContent = `${settings.targetCurrency} Equivalent:`;
+    tooltipEl.querySelector('.try2usd-tooltip-currency').textContent = t('equivalent', { code: settings.targetCurrency });
     tooltipEl.querySelector('.try2usd-tooltip-amount').textContent = formatCurrency(amount, settings.decimals);
-    tooltipEl.querySelector('.tooltip-date').textContent = date === 'Live' ? '🟢 Today (Live Rate)' : '📅 ' + date;
+    tooltipEl.querySelector('.tooltip-date').textContent = date === 'Live' ? `🟢 ${t('today')}` : '📅 ' + date;
     const inverse = rate > 0 ? (1 / rate) : 0;
     const inverseText = !(inverse > 0) ? '-' : isNonFiatCurrency(settings.targetCurrency) || isNonFiatCurrency(fromCurrency)
       ? inverse.toLocaleString('en-US', { maximumSignificantDigits: 6 })
@@ -1699,25 +1709,21 @@
     element.removeAttribute('id');
     element.className = 'try2usd-pinned-tooltip';
     element.setAttribute('role', 'dialog');
-    element.setAttribute('aria-label', `Pinned ${fromCurrency} to ${settings.targetCurrency} conversion`);
+    element.setAttribute('aria-label', t('pinnedLabel', { from: fromCurrency, to: settings.targetCurrency }));
     element.tabIndex = -1;
     const conversionCard = document.createElement('div');
     conversionCard.className = 'try2usd-conversion-card';
     conversionCard.append(...element.childNodes);
-    const affiliateCard = document.createElement('section');
-    affiliateCard.className = 'try2usd-affiliate-placeholder';
-    affiliateCard.setAttribute('aria-label', 'Affiliate links placeholder');
-    affiliateCard.innerHTML = '<div class="try2usd-affiliate-title">Affiliate links</div><div class="try2usd-affiliate-empty">Partner offers will appear here.</div><span class="try2usd-affiliate-status">Coming soon</span>';
-    element.append(conversionCard, affiliateCard);
+    element.append(conversionCard);
     const handle = element.querySelector('.tooltip-title');
-    handle.querySelector('span').textContent = `📌 ${fromCurrency} → ${settings.targetCurrency} Conversion`;
-    handle.title = 'Drag to move';
+    handle.querySelector('span').textContent = `📌 ${t('conversionTitle', { from: fromCurrency, to: settings.targetCurrency })}`;
+    handle.title = t('dragToMove');
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'try2usd-pin-close';
     close.textContent = '×';
-    close.title = 'Close pinned conversion';
-    close.setAttribute('aria-label', 'Close pinned conversion');
+    close.title = t('closePinned');
+    close.setAttribute('aria-label', t('closePinned'));
     close.addEventListener('click', event => {
       event.stopPropagation();
       closePinnedTooltip(element);
@@ -1914,6 +1920,15 @@
         if (changes.hoverTooltip) {
           settings.hoverTooltip = changes.hoverTooltip.newValue !== false;
           if (!settings.hoverTooltip) hideTooltip();
+        }
+        // Open pinned windows keep the language they were pinned in
+        if (changes.language) {
+          setUiLanguage(changes.language.newValue);
+          hideTooltip();
+          if (multiCurrencyPromptEl) {
+            hideMultiCurrencyPrompt();
+            showMultiCurrencyPrompt(detectedCurrencies);
+          }
         }
 
         if (changes.enabled) {

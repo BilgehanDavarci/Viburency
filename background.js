@@ -1,5 +1,6 @@
-// TRY Converter service worker. Existing USD storage keys remain compatible.
-importScripts('shared/crypto-currencies.js', 'shared/commodity-currencies.js');
+// Viburency service worker. Existing USD storage keys remain compatible.
+// Firefox has no importScripts here: its manifest lists these files as background scripts instead
+if (typeof importScripts === 'function') importScripts('shared/crypto-currencies.js', 'shared/commodity-currencies.js');
 const API_BASE = 'https://api.frankfurter.dev/v1';
 const API_FALLBACK = 'https://api.frankfurter.app';
 const COINGECKO_API = 'https://api.coingecko.com/api/v3';
@@ -318,7 +319,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse({ success: false, error: 'Unknown message type' });
       }
     } catch (error) {
-      console.error('[TRY Converter] Error handling message:', error);
+      console.error('[Viburency] Error handling message:', error);
       sendResponse({ success: false, error: error.message });
     }
   })();

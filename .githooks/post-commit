@@ -1,0 +1,3 @@
+#!/bin/sh
+# Keeps the Firefox build in step with every commit
+node scripts/build-firefox.cjs || echo "Firefox build FAILED - see the error above"

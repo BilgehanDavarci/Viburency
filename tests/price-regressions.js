@@ -35,7 +35,7 @@
     const storageListeners = [];
     win.chrome = {
       storage: {
-        local: { get: async () => ({ enabled: true, displayMode: mode, decimals: options.decimals ?? 2, targetCurrency: options.currency || 'USD', pinDelaySeconds: options.pinDelaySeconds, pinShortcut: options.pinShortcut }) },
+        local: { get: async () => ({ enabled: true, language: options.language || 'en', displayMode: mode, decimals: options.decimals ?? 2, targetCurrency: options.currency || 'USD', pinDelaySeconds: options.pinDelaySeconds, pinShortcut: options.pinShortcut }) },
         onChanged: { addListener: listener => storageListeners.push(listener) }
       },
       runtime: {
@@ -65,11 +65,15 @@
     const styled = new Promise((resolve, reject) => { stylesheet.onload = resolve; stylesheet.onerror = reject; });
     doc.head.appendChild(stylesheet);
     await styled;
-    const script = doc.createElement('script');
-    script.src = new URL('../content.js', location.href).href;
-    const loaded = new Promise((resolve, reject) => { script.onload = resolve; script.onerror = reject; });
-    doc.body.appendChild(script);
-    await loaded;
+    // Load the same scripts, in the same order, as the manifest does
+    const manifest = await (await fetch('../manifest.json')).json();
+    for (const file of manifest.content_scripts[0].js) {
+      const script = doc.createElement('script');
+      script.src = new URL('../' + file, location.href).href;
+      const loaded = new Promise((resolve, reject) => { script.onload = resolve; script.onerror = reject; });
+      doc.body.appendChild(script);
+      await loaded;
+    }
     const changeSettings = changes => storageListeners.forEach(listener => listener(changes, 'local'));
     return { win, doc, requests, deferred, latestPending, frame, changeSettings };
   }
@@ -732,26 +736,36 @@
     assert(doc.querySelectorAll('.try2usd-pinned-tooltip').length === 2, 'Invalid setting caused an immediate pin');
   });
 
-  await test('Affiliate placeholder sits below the conversion card and moves and closes with it', async () => {
+  await test('Pinned window holds only the conversion card and moves and closes', async () => {
     const { win, doc, changeSettings } = await fixture('<b>250 TL</b>', 'both_try_first', { width: 640, height: 600, pinShortcut: { type: 'middle' } });
     await waitFor(() => doc.querySelector('.try2usd-converted'));
     hover(win, doc.querySelector('.try2usd-converted'));
     doc.body.dispatchEvent(new win.KeyboardEvent('keydown', { bubbles: true, code: 'KeyQ', key: 'q', ctrlKey: true }));
     const pin = doc.querySelector('.try2usd-pinned-tooltip');
     assert(pin, 'Legacy middle setting did not use Ctrl+Q');
-    const affiliate = pin.querySelector('.try2usd-affiliate-placeholder');
     const conversion = pin.querySelector('.try2usd-conversion-card');
-    const a = affiliate.getBoundingClientRect(), c = conversion.getBoundingClientRect();
-    assert(a.top >= c.bottom + 7 && Math.abs(a.width - c.width) < 1, 'Affiliate card is not aligned beneath conversion');
-    assert(a.height >= c.height * 0.7 && a.height <= c.height * 1.5, 'Affiliate card size does not match');
-    assert(affiliate.textContent.includes('Coming soon') && !affiliate.querySelector('a, button, iframe'), 'Placeholder contains functional links or controls');
+    assert(pin.children.length === 1 && conversion, 'Pinned window has extra content');
+    const start = conversion.getBoundingClientRect().top;
     const handle = pin.querySelector('.tooltip-title');
     handle.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 9, clientX: 40, clientY: 30 }));
     doc.dispatchEvent(new win.PointerEvent('pointermove', { bubbles: true, pointerId: 9, clientX: 100, clientY: 90 }));
     doc.dispatchEvent(new win.PointerEvent('pointerup', { bubbles: true, pointerId: 9 }));
-    assert(Math.abs(affiliate.getBoundingClientRect().top - a.top - 60) < 1, 'Affiliate card did not move with conversion');
+    assert(Math.abs(conversion.getBoundingClientRect().top - start - 60) < 1, 'Conversion card did not move');
     changeSettings({ enabled: { newValue: false } });
-    assert(!affiliate.isConnected, 'Disabling left affiliate placeholder behind');
+    assert(!pin.isConnected, 'Disabling left the pinned window behind');
+  });
+
+  await test('On-page windows follow the chosen language', async () => {
+    const { win, doc, changeSettings } = await fixture('<b>250 TL</b>', 'both_try_first', { language: 'de' });
+    await waitFor(() => doc.querySelector('.try2usd-converted'));
+    hover(win, doc.querySelector('.try2usd-converted'));
+    const tooltip = doc.querySelector('.show');
+    assert(tooltip.textContent.includes('Originalpreis:') && tooltip.dir === 'ltr', 'German tooltip missing');
+    changeSettings({ language: { newValue: 'ar' } });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    doc.querySelector('.try2usd-converted').dispatchEvent(new win.MouseEvent('mouseout', { bubbles: true, relatedTarget: doc.body }));
+    hover(win, doc.querySelector('.try2usd-converted'));
+    assert(tooltip.textContent.includes('السعر الأصلي:') && tooltip.dir === 'rtl', 'Arabic tooltip missing');
   });
 
   window.testResults = results;

@@ -1,10 +1,10 @@
-# Chrome Web Store Listing: TRY Converter
+# Chrome Web Store Listing: Viburency
 
 ## Store Listing Metadata
 
-- **Name**: TRY Converter
-- **Short Name**: TRY Converter
-- **Version**: 1.1.5
+- **Name**: Viburency
+- **Short Name**: Viburency
+- **Version**: 1.2.0
 - **Summary**: Automatically converts Turkish Lira (TRY/₺) prices to USD or EUR across the web, including accurate historical rates for price charts.
 - **Category**: Shopping / Productivity
 - **Default Language**: English
@@ -14,7 +14,7 @@
 ### Detailed Description
 Tired of manually converting Turkish Lira prices when shopping online or analyzing price trends? 
 
-TRY Converter automatically identifies Turkish Lira (TL / ₺ / TRY) prices on any website and seamlessly displays them in US Dollars or Euros. 
+Viburency automatically identifies Turkish Lira (TL / ₺ / TRY) prices on any website and seamlessly displays them in US Dollars or Euros. 
 
 Unlike basic currency converters that only apply today's exchange rate to everything, this extension features **Smart Historical Date Detection**: when looking at a price history chart or historical price table (such as on Epey, Akakçe, or e-commerce price tracking tools), the extension automatically extracts the date of each recorded price and converts it using the exact official European Central Bank exchange rate on that specific day!
 
@@ -23,9 +23,10 @@ Unlike basic currency converters that only apply today's exchange rate to everyt
 - **Accurate Historical Conversions**: Automatically links prices in price history graphs, charts, and tables with their respective recorded dates, fetching and applying historical rates back to 1999.
 - **Multiple Display Modes**: Choose whether to replace the price directly, show USD or EUR alongside the original TL, or show TL with the selected currency in parentheses.
 - **Detailed Hover Tooltip**: Hover over any converted price to inspect the original TL amount, converted USD or EUR amount, the date used, and the exact conversion rate.
-- **Pinned Conversion Windows**: Hover to pin a conversion snapshot (three seconds by default, adjustable in the panel). Press Ctrl+Q while hovering to pin immediately, or choose your own keyboard shortcut. Drag its title bar to move it and use the red × to close it. Keep several windows open to compare prices. Each pinned conversion includes a matching affiliate placeholder card; affiliate links are not functional yet.
+- **Pinned Conversion Windows**: Hover to pin a conversion snapshot (three seconds by default, adjustable in the panel). Press Ctrl+Q while hovering to pin immediately, or choose your own keyboard shortcut. Drag its title bar to move it and use the red × to close it. Keep several windows open to compare prices.
 - **High Performance & Non-Intrusive**: Uses requestAnimationFrame batching and debounced DOM observers so websites load smoothly without lag.
 - **Built-in Quick Calculator**: Open the extension popup to check current rates, test custom dates, or convert any amount on the fly.
+- **39 Languages**: Pick the language of the popup and on-page windows from the button at the lower left of the popup.
 - **Privacy First**: No tracking, no analytics, and no personal data collection.
 
 ---
@@ -50,6 +51,7 @@ Unlike basic currency converters that only apply today's exchange rate to everyt
 ---
 
 ## Version History
+- **v1.2.0** (2026-12-07): Added 39 interface languages with a searchable language list at the lower left of the popup. Added a reload button to the popup. Removed the affiliate links placeholder from pinned windows. Added Firefox and Edge packages built from the same source.
 - **v1.1.5** (2026-12-06): Added a settings arrow under the live rate card that shows or hides the converter settings, so the popup opens with only the live rate, theme and on/off controls. Added gold and silver as currencies, both per troy ounce and per gram (GLG and SLG), with prices from the free xaus.com spot API. Updated the extension description. Includes the v1.1.4 changes below.
 - **v1.1.4** (2026-12-05): Added a light/dark theme switch in the popup header (saved between sessions), show the installed extension version at the bottom of the popup, and tidied the popup header layout (subtitle removed, name and logo repositioned).
 - **v1.1.3** (2026-12-04): Added a swap button between the "Convert from" and "Convert to" dropdowns in the popup to reverse the conversion direction in one click, and adjusted the popup spacing.
