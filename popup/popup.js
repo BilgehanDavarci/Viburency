@@ -541,8 +541,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       const converted = testDirection === 'to_source'
         ? format(amount / rate, 2, sourceCurrency)
         : format(amount * rate, 2, currency);
-      testResult.innerHTML = `<div style="font-size:14px;font-weight:700;color:#34d399;margin-bottom:4px;">${converted}</div>
-        <div style="font-size:11px;color:#94a3b8;">📅 ${t('rateOn', { date: `<strong>${effectiveDate}</strong>` })}: 1 ${sourceCurrency} = ${withCode(fmtRate(rate, 5), currency)} (1 ${currency} ≈ ${fmtRate(1 / rate, 2)} ${sourceCurrency})</div>`;
+      // Built from text nodes: the date comes from the rate service
+      const amountLine = document.createElement('div');
+      amountLine.style.cssText = 'font-size:14px;font-weight:700;color:#34d399;margin-bottom:4px;';
+      amountLine.textContent = converted;
+      const dateText = document.createElement('strong');
+      dateText.textContent = effectiveDate;
+      const [beforeDate, afterDate = ''] = t('rateOn').split('{date}');
+      const rateLine = document.createElement('div');
+      rateLine.style.cssText = 'font-size:11px;color:#94a3b8;';
+      rateLine.append(`📅 ${beforeDate}`, dateText,
+        `${afterDate}: 1 ${sourceCurrency} = ${withCode(fmtRate(rate, 5), currency)} (1 ${currency} ≈ ${fmtRate(1 / rate, 2)} ${sourceCurrency})`);
+      testResult.replaceChildren(amountLine, rateLine);
       await loadCacheStats();
     } catch (error) {
       if (version === resultVersion) testResult.textContent = error.message;

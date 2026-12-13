@@ -20,6 +20,8 @@ To get exchange rates, the extension sends requests to these services:
 
 A requested date may be one that was shown next to a price on a page you visited. Requests do not include page content, page addresses, prices or anything that identifies you. As with any web request, these services can see your IP address, and their own privacy policies apply.
 
+The popup has a link to the project's page on github.com. Nothing is sent there unless you click it.
+
 ## What is stored
 
 Your settings and a cache of exchange rates are stored in your browser's local extension storage. Removing the extension deletes them.

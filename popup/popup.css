@@ -340,6 +340,39 @@ body { max-height: 600px; overflow-y: auto; }
 }
 
 /* Footer */
+.link-card {
+  background: #1e293b;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  overflow: hidden;
+}
+
+.github-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-decoration: none;
+}
+
+.github-link:hover {
+  color: #10b981;
+}
+
+.light-theme .link-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.light-theme .github-link { color: #475569; }
+.light-theme .github-link:hover { color: #059669; }
+
 .cache-footer {
   display: flex;
   justify-content: space-between;

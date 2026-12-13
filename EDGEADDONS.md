@@ -38,6 +38,8 @@ Convert prices shown on web pages into the currency the user chooses.
 
 **Remote code:** No. All code is in the package.
 
+**External links:** The popup links to the project's page on github.com. It opens only when the user clicks it.
+
 **Data usage:** Page content is read on the device and is not collected or sent. See the privacy policy for what rate requests contain. Tick the certification boxes only after reading them.
 
 **Privacy policy URL:** https://github.com/BilgehanDavarci/Viburency/blob/main/PRIVACY.md

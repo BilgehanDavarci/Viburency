@@ -4,7 +4,7 @@
 
 - **Name**: Viburency
 - **Short Name**: Viburency
-- **Version**: 1.2.0
+- **Version**: 1.2.1
 - **Summary**: Automatically converts Turkish Lira (TRY/₺) prices to USD or EUR across the web, including accurate historical rates for price charts.
 - **Category**: Shopping / Productivity
 - **Default Language**: English
@@ -51,13 +51,14 @@ Unlike basic currency converters that only apply today's exchange rate to everyt
 ---
 
 ## Version History
+- **v1.2.1** (2026-12-13): Added a GitHub link card to the popup. The quick converter now shows the rate date as plain text. Changed how converted prices are restored on the page.
 - **v1.2.0** (2026-12-07): Added 39 interface languages with a searchable language list at the lower left of the popup. Added a reload button to the popup. Removed the affiliate links placeholder from pinned windows. Added Firefox and Edge packages built from the same source.
 - **v1.1.5** (2026-12-06): Added a settings arrow under the live rate card that shows or hides the converter settings, so the popup opens with only the live rate, theme and on/off controls. Added gold and silver as currencies, both per troy ounce and per gram (GLG and SLG), with prices from the free xaus.com spot API. Updated the extension description. Includes the v1.1.4 changes below.
 - **v1.1.4** (2026-12-05): Added a light/dark theme switch in the popup header (saved between sessions), show the installed extension version at the bottom of the popup, and tidied the popup header layout (subtitle removed, name and logo repositioned).
 - **v1.1.3** (2026-12-04): Added a swap button between the "Convert from" and "Convert to" dropdowns in the popup to reverse the conversion direction in one click, and adjusted the popup spacing.
 - **v1.1.2** (2026-12-03): Added a collapsible Features menu in the popup with tickable options: "Auto-detect page currency" (turn off to stop automatic source currency switching and the multi-currency prompt) and "Show conversion tooltip on hover". Both apply immediately.
 - **v1.1.1** (2026-12-02): Added cryptocurrency conversion support with CoinGecko latest and historical prices (BTC, ETH, USDT, USDC, BNB, XRP, SOL, ADA, DOGE, and more) in the popup and page UI; fixed background rate tests.
-- **v1.1.0** (2026-10-19): Renamed to Viburency; added USD/EUR selection, separate currency caches, and live/historical Euro conversion throughout the existing popup and page UI.
+- **v1.1.0** (2026-12-01): Renamed to Viburency; added USD/EUR selection, separate currency caches, and live/historical Euro conversion throughout the existing popup and page UI.
 - **v1.0.1** (2026-11-30): Fixed Gemini AI Overview parsing for comma-separated thousands while preserving Turkish decimal prices.
-- **v1.0.0** (2026-10-04): Initial release with live conversion, contextual historical date detection for charts/tables, customizable display modes, and offline caching.
+- **v1.0.0** (2026-11-26): Initial release with live conversion, contextual historical date detection for charts/tables, customizable display modes, and offline caching.
 
