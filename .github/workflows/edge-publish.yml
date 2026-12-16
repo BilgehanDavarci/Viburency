@@ -1,0 +1,68 @@
+name: Publish to Edge Add-ons
+
+# Runs when a GitHub release is published, or by hand from the Actions tab.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Waits for your approval (set up under Settings > Environments > edge-publish)
+    environment: edge-publish
+    env:
+      API: https://api.addons.microsoftedge.microsoft.com/v1/products/${{ secrets.EDGE_PRODUCT_ID }}
+      EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build the Edge zip
+        run: |
+          node scripts/build-firefox.cjs
+          ls dist/*-edge.zip
+
+      - name: Upload the package
+        run: |
+          ZIP=$(ls dist/*-edge.zip | head -n 1)
+          curl -sS -D headers.txt -o /dev/null \
+            -X POST "$API/submissions/draft/package" \
+            -H "Authorization: ApiKey $EDGE_API_KEY" \
+            -H "X-ClientID: $EDGE_CLIENT_ID" \
+            -H "Content-Type: application/zip" \
+            --data-binary "@$ZIP"
+          grep -qE '^HTTP/[0-9.]+ 202' headers.txt || { cat headers.txt; echo "Upload was not accepted"; exit 1; }
+          OP=$(grep -i '^location:' headers.txt | tr -d '\r' | awk '{print $2}')
+          echo "UPLOAD_OP=$OP" >> "$GITHUB_ENV"
+
+      - name: Wait for the upload to finish
+        run: |
+          for i in $(seq 1 30); do
+            R=$(curl -sS "$API/submissions/draft/package/operations/$UPLOAD_OP" \
+              -H "Authorization: ApiKey $EDGE_API_KEY" -H "X-ClientID: $EDGE_CLIENT_ID")
+            S=$(echo "$R" | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).status')
+            echo "Upload status: $S"
+            [ "$S" = "Succeeded" ] && exit 0
+            [ "$S" = "Failed" ] && { echo "$R"; exit 1; }
+            sleep 10
+          done
+          echo "Timed out waiting for the upload"; exit 1
+
+      - name: Submit for review
+        run: |
+          curl -sS -D headers.txt -o /dev/null \
+            -X POST "$API/submissions" \
+            -H "Authorization: ApiKey $EDGE_API_KEY" \
+            -H "X-ClientID: $EDGE_CLIENT_ID" \
+            -H "Content-Type: application/json" \
+            -d '{"notes":"Automated submission from the GitHub release."}'
+          grep -qE '^HTTP/[0-9.]+ 202' headers.txt || { cat headers.txt; echo "Submit was not accepted"; exit 1; }
+          echo "Submitted. Microsoft review follows; check Partner Center for the result."
