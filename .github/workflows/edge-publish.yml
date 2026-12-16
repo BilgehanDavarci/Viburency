@@ -14,16 +14,34 @@ jobs:
     runs-on: ubuntu-latest
     # Waits for your approval (set up under Settings > Environments > edge-publish)
     environment: edge-publish
-    env:
-      API: https://api.addons.microsoftedge.microsoft.com/v1/products/${{ secrets.EDGE_PRODUCT_ID }}
-      EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
-      EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Clean the secrets
+        env:
+          RAW_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          RAW_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          RAW_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          # Strip spaces and line breaks that can come along when pasting a secret
+          P=$(printf '%s' "$RAW_PRODUCT_ID" | tr -d '[:space:]')
+          C=$(printf '%s' "$RAW_CLIENT_ID" | tr -d '[:space:]')
+          K=$(printf '%s' "$RAW_API_KEY" | tr -d '[:space:]')
+          [ -n "$P" ] || { echo "EDGE_PRODUCT_ID is empty or missing in the edge-publish environment"; exit 1; }
+          [ -n "$C" ] || { echo "EDGE_CLIENT_ID is empty or missing in the edge-publish environment"; exit 1; }
+          [ -n "$K" ] || { echo "EDGE_API_KEY is empty or missing in the edge-publish environment"; exit 1; }
+          echo "::add-mask::$P"
+          echo "::add-mask::$C"
+          echo "::add-mask::$K"
+          {
+            echo "API=https://api.addons.microsoftedge.microsoft.com/v1/products/$P"
+            echo "EDGE_CLIENT_ID=$C"
+            echo "EDGE_API_KEY=$K"
+          } >> "$GITHUB_ENV"
 
       - name: Build the Edge zip
         run: |
