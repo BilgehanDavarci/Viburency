@@ -4,7 +4,7 @@
 
 - **Name**: Viburency
 - **Short Name**: Viburency
-- **Version**: 1.2.1
+- **Version**: 1.2.2
 - **Summary**: Automatically converts Turkish Lira (TRY/₺) prices to USD or EUR across the web, including accurate historical rates for price charts.
 - **Category**: Shopping / Productivity
 - **Default Language**: English
@@ -51,6 +51,7 @@ Unlike basic currency converters that only apply today's exchange rate to everyt
 ---
 
 ## Version History
+- **v1.2.2** (2026-12-16): Fixed prices written with the currency right after the number, such as 165,00TL or 250TRY, not being converted. The language and reload buttons now stay available when the settings are open.
 - **v1.2.1** (2026-12-13): Added a GitHub link card to the popup. The quick converter now shows the rate date as plain text. Changed how converted prices are restored on the page.
 - **v1.2.0** (2026-12-07): Added 39 interface languages with a searchable language list at the lower left of the popup. Added a reload button to the popup. Removed the affiliate links placeholder from pinned windows. Added Firefox and Edge packages built from the same source.
 - **v1.1.5** (2026-12-06): Added a settings arrow under the live rate card that shows or hides the converter settings, so the popup opens with only the live rate, theme and on/off controls. Added gold and silver as currencies, both per troy ounce and per gram (GLG and SLG), with prices from the free xaus.com spot API. Updated the extension description. Includes the v1.1.4 changes below.

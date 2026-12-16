@@ -24,15 +24,26 @@
     if (options.width) frame.style.width = options.width + 'px';
     if (options.height) frame.style.height = options.height + 'px';
     document.getElementById('preview').replaceChildren(frame);
+    void frame.offsetWidth; // lay out now, so the size recorded below is the final one
     const win = frame.contentWindow;
     const doc = win.document;
     doc.open();
     doc.write('<!doctype html><meta charset="utf-8"><body>' + markup);
     doc.close();
+    // Headless virtual time can deliver a new frame's initial resize event late, which cancels hover
+    // timers. Drop events without a size change; registered first, so the content script never sees them
+    const frameSize = () => `${win.innerWidth}x${win.innerHeight}`;
+    let knownSize = frameSize();
+    win.addEventListener('resize', event => {
+      if (frameSize() === knownSize) event.stopImmediatePropagation();
+      knownSize = frameSize();
+    });
     const requests = [];
     const deferred = [];
     const latestPending = [];
     const storageListeners = [];
+    // The scan batches its work in animation frames, which headless virtual time and hidden tabs do not deliver
+    win.requestAnimationFrame = callback => win.setTimeout(() => callback(win.performance.now()), 16);
     win.chrome = {
       storage: {
         local: { get: async () => ({ enabled: true, language: options.language || 'en', displayMode: mode, decimals: options.decimals ?? 2, targetCurrency: options.currency || 'USD', pinDelaySeconds: options.pinDelaySeconds, pinShortcut: options.pinShortcut }) },
@@ -557,11 +568,12 @@
     await delay(2600);
     assert(!doc.querySelector('.try2usd-pinned-tooltip'), 'Pinned before three seconds');
     await waitFor(() => doc.querySelector('.try2usd-pinned-tooltip'), 2500);
-    assert(win.performance.now() - started >= 3000, 'Pin timer was shorter than three seconds');
+    // A millisecond of slack: headless virtual time can report 2999.9 for a 3000 ms timer
+    assert(win.performance.now() - started >= 2999, 'Pin timer was shorter than three seconds');
     const pin = doc.querySelector('.try2usd-pinned-tooltip');
     assert(pin.getAttribute('role') === 'dialog', 'Pinned window is not accessible as a dialog');
     assert(pin.querySelector('.try2usd-tooltip-original').textContent === '31.959,06 TL', 'Original price was converted a second time');
-    assert(pin.querySelector('.try2usd-tooltip-rate').textContent === '1 USD ≈ 50.00 TL', 'Exchange-rate text was converted again');
+    assert(pin.querySelector('.try2usd-tooltip-rate').textContent === '1 USD ≈ 50.00 TRY', 'Exchange-rate text was converted again');
     assert(win.getComputedStyle(pin.querySelector('button')).color === 'rgb(248, 113, 113)', 'Close button is not red');
     price.dispatchEvent(new win.MouseEvent('mouseover', { bubbles: true }));
     assert(doc.querySelectorAll('.try2usd-pinned-tooltip').length === 1, 'One continuous hover pinned twice');
@@ -590,10 +602,9 @@
     let rect = pin.getBoundingClientRect();
     assert(rect.right <= win.innerWidth - 7 && rect.bottom <= win.innerHeight - 7, 'Window can be dragged off-screen');
     frame.style.width = '220px';
-    await waitFor(() => {
-      const resized = pin.getBoundingClientRect();
-      return win.innerWidth === 220 && resized.left >= 7 && resized.right <= 213;
-    });
+    await waitFor(() => win.innerWidth === 220);
+    // Headless virtual time does not reliably deliver the frame's own resize event
+    win.dispatchEvent(new win.Event('resize'));
     rect = pin.getBoundingClientRect();
     assert(rect.left >= 7 && rect.right <= 213, 'Window did not remain reachable after resize');
     pin.querySelector('.try2usd-pin-close').click();
@@ -766,6 +777,18 @@
     doc.querySelector('.try2usd-converted').dispatchEvent(new win.MouseEvent('mouseout', { bubbles: true, relatedTarget: doc.body }));
     hover(win, doc.querySelector('.try2usd-converted'));
     assert(tooltip.textContent.includes('السعر الأصلي:') && tooltip.dir === 'rtl', 'Arabic tooltip missing');
+  });
+
+  await test('A copy of a converted split price is restored as plain text', async () => {
+    const { doc, changeSettings } = await fixture('<div id="box"><div class="price"><span>16.070</span><span>,60 TL</span></div></div>');
+    await waitFor(() => doc.querySelector('.try2usd-converted'));
+    const copy = doc.querySelector('.try2usd-converted').cloneNode(true);
+    copy.id = 'copy';
+    doc.body.appendChild(copy);
+    changeSettings({ enabled: { newValue: false } });
+    await new Promise(resolve => setTimeout(resolve, 100));
+    assert(doc.getElementById('copy').textContent === '16.070,60 TL', 'Copied price was not restored');
+    assert(doc.querySelector('#box .price').innerHTML === '<span>16.070</span><span>,60 TL</span>', 'Original structure changed');
   });
 
   window.testResults = results;

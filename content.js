@@ -118,7 +118,8 @@
 
     PRICE_SUFFIX_REGEX = new RegExp(`${BIDI_MARKS}(${NUM_PATTERN})${PRICE_GAP}(${suffixTokens})${BIDI_MARKS}`, 'g');
     PRICE_PREFIX_REGEX = new RegExp(`${BIDI_MARKS}(${prefixTokens})${PRICE_GAP}(${NUM_PATTERN})${BIDI_MARKS}`, 'g');
-    ANY_CURRENCY_QUICK_REGEX = new RegExp(`(?:[₺€£₹₩₪฿₱$¥]|zł|Kč|\\b(?:TL|tl|Ft|Rp|RM|${isoGroup})\\b)`);
+    // Letter lookarounds rather than \b: a code may touch a digit, as in "165,00TL" or a date right after "TL"
+    ANY_CURRENCY_QUICK_REGEX = new RegExp(`(?:[₺€£₹₩₪฿₱$¥]|zł|Kč|(?<![A-Za-z])(?:TL|tl|Ft|Rp|RM|${isoGroup})(?![A-Za-z]))`);
   }
   rebuildCurrencyRegexes();
 

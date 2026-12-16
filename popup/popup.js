@@ -74,10 +74,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     btnToggleSettings.setAttribute('aria-expanded', String(open));
     btnToggleSettings.title = t(open ? 'hideSettings' : 'showSettings');
     btnToggleSettings.setAttribute('aria-label', btnToggleSettings.title);
-    // Reload sits beside the arrow only in the basic (collapsed) view
-    btnReloadExtension.classList.toggle('hidden', open);
-    btnLanguage.classList.toggle('hidden', open);
-    if (open) setLanguageListOpen(false);
   };
   btnLanguage.addEventListener('click', () => setLanguageListOpen(languagePanel.classList.contains('hidden')));
   document.addEventListener('click', event => {

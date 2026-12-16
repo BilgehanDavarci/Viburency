@@ -4,6 +4,10 @@ All notable changes to Viburency, newest first.
 
 ## Unreleased
 
+## 1.2.2 - 2026-12-16
+- Fixed prices written with the currency right after the number, such as 165,00TL or 250TRY, not being converted.
+- The language and reload buttons now stay available when the settings are open.
+
 ## 1.2.1 - 2026-12-13
 - Added a GitHub link card to the popup, between the quick converter and the cache row.
 - The quick converter now shows the rate date as plain text.

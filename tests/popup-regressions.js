@@ -49,7 +49,13 @@
     const change = (id, value) => {
       const el = doc.getElementById(id); el.value = value; el.dispatchEvent(new win.Event('change', { bubbles: true }));
     };
-    return { doc, win, state, requests, pending, change };
+    // The currency pickers are searchable dropdowns, not <select> elements
+    const pickTarget = code => {
+      doc.getElementById('currency-dropdown-btn').click();
+      doc.querySelector(`#currency-options-list [data-value="${code}"]`).click();
+    };
+    const targetLabel = () => doc.getElementById('currency-dropdown-label').textContent;
+    return { doc, win, state, requests, pending, change, pickTarget, targetLabel };
   }
 
   async function test(name, run) {
@@ -59,9 +65,9 @@
   }
 
   await test('Existing popup layout is renamed and defaults to USD', async () => {
-    const { doc } = await fixture();
+    const { doc, targetLabel } = await fixture();
     assert(doc.title === 'Viburency' && doc.querySelector('h1').textContent === 'Viburency', 'Old extension name remains');
-    assert(doc.getElementById('select-target-currency').value === 'USD', 'Existing installation lost USD default');
+    assert(targetLabel().startsWith('USD —'), 'Existing installation lost USD default');
     assert(doc.getElementById('live-rate-display').textContent === '1 USD = 50.00 TRY', 'USD banner incorrect');
     assert(doc.getElementById('select-display-mode').value === 'both_try_first', 'Saved display mode lost');
     assert(doc.body.scrollWidth === 320 && doc.body.scrollHeight <= 600, 'Popup exceeds original width or Chrome popup height');
@@ -69,13 +75,14 @@
   await test('Saved Euro preference drives every label and live banner', async () => {
     const { doc } = await fixture({ targetCurrency: 'EUR' });
     assert(doc.getElementById('live-rate-display').textContent === '1 EUR = 66.67 TRY', 'EUR banner incorrect');
-    assert(doc.querySelector('.logo-icon').textContent === '₺→€', 'Logo did not follow Euro');
+    assert(doc.querySelector('.logo-icon').textContent.endsWith('⇄€'), 'Logo did not follow Euro');
     assert(doc.getElementById('btn-test-convert').textContent === 'Convert to EUR', 'Calculator still targets USD');
-    assert([...doc.querySelectorAll('option')].filter(e => e.parentElement.id !== 'select-target-currency').every(e => !e.textContent.includes('$')), 'USD examples remain in EUR settings');
+    assert([...doc.querySelectorAll('option')].every(e => !e.textContent.includes('$')), 'USD examples remain in EUR settings');
   });
   await test('Currency dropdown saves EUR while retaining format and precision', async () => {
-    const { doc, state, change } = await fixture({ displayMode: 'both_usd_first', decimals: 0 });
-    change('select-target-currency', 'EUR');
+    const { doc, state, pickTarget, targetLabel } = await fixture({ displayMode: 'both_usd_first', decimals: 0 });
+    pickTarget('EUR');
+    assert(targetLabel().startsWith('EUR —'), 'Dropdown does not show the selected currency');
     await waitFor(() => doc.getElementById('live-rate-display').textContent.includes('1 EUR'));
     assert(state.targetCurrency === 'EUR' && state.displayMode === 'both_usd_first' && state.decimals === 0, 'Currency change reset existing settings');
     assert(doc.getElementById('cache-stats-text').textContent === 'Cached Dates: 3', 'Stats did not switch to EUR cache');
@@ -102,12 +109,12 @@
     assert(state.enabled === false, 'Enable toggle stopped saving');
   });
   await test('A stale USD calculator result cannot appear after switching to EUR', async () => {
-    const { doc, pending, change } = await fixture({}, { deferHistory: true });
+    const { doc, pending, pickTarget } = await fixture({}, { deferHistory: true });
     doc.getElementById('test-try-input').value = '1000';
     doc.getElementById('test-date-input').value = '2024-03-17';
     doc.getElementById('btn-test-convert').click();
     await waitFor(() => pending.length === 1);
-    change('select-target-currency', 'EUR');
+    pickTarget('EUR');
     await waitFor(() => doc.getElementById('live-rate-display').textContent.includes('1 EUR'));
     pending[0].resolve({ success: true, data: { rate: 0.025 } });
     await new Promise(resolve => setTimeout(resolve, 50));

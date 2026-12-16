@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Viburency",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Viburency automatically detects currencies on web pages and converts prices using live and historical exchange rates.",
   "icons": {
     "16": "icons/icon-16.png",

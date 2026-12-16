@@ -427,7 +427,6 @@ body { max-height: 600px; overflow-y: auto; }
   background-color: #1e293b;
 }
 
-.language-btn.hidden,
 .language-panel.hidden {
   display: none;
 }
@@ -539,10 +538,6 @@ body { max-height: 600px; overflow-y: auto; }
 
 .reload-extension-btn svg {
   transition: transform 0.3s;
-}
-
-.reload-extension-btn.hidden {
-  display: none;
 }
 
 .light-theme .reload-extension-btn {
